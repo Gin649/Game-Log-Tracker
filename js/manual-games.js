@@ -332,7 +332,19 @@ async function getConsoleList(){
   return data;
 }
 
-async function getGameListForConsole(consoleId){
+// Many places can ask for the same console's list at once (Game Details asks once per game in a series, and a series
+// is often all on one console). They all share one request, so RetroAchievements isn't asked for the same big list
+// over and over before the first answer is saved.
+const gameListPending = new Map();
+function getGameListForConsole(consoleId){
+  const key = String(consoleId);
+  if(gameListPending.has(key)) return gameListPending.get(key);
+  const p = loadGameListForConsole(consoleId);
+  gameListPending.set(key, p);
+  p.finally(() => gameListPending.delete(key)).catch(() => {});
+  return p;
+}
+async function loadGameListForConsole(consoleId){
   const cacheKey = `ra-gamelist:${consoleId}`;
   try{
     const r = await window.storage.get(cacheKey, false);
