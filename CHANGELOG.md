@@ -2,6 +2,30 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.0
+
+The new floaty look, game profile and Game Details, brought over from the launcher.
+
+### Added
+- New look across the whole app: cards, buttons, tiles and menus are raised and float off the page with soft shadows.
+- New game profile layout: the top of a profile fits on one screen for a "beaten" screenshot. The cover is on the left with its review score. Beside it are the title and console, a BEATEN or MASTERED badge with the date, your achievements and playtime, then the genre, release date and publisher. Wide covers, like most SNES and N64 boxes, are shown larger with the title and status beside them.
+- Game Details redesign. Full screen, the title becomes a lit marquee across the top. Then a small cover with the genre, game modes, developer, publisher and NA/EU/JP release dates; how many people have played, beaten and mastered the game on RetroAchievements; average playtime; and About, always open, with a screenshot and the manual button.
+- Reviews of the Game on Other Consoles: every console the game came out on, each with its review score. The best-reviewed version says BEST, and a yellow RA badge means it has achievements there. In Library opens a version you have; + Backlog adds one you don't.
+- Other games in the same series: at the bottom of Game Details, closed until you open it. Each game shows the console it first came out on and its year, with In Library or + Backlog.
+- Many more consoles are recognised for RA badges, including Arcade, PC Engine, Virtual Boy, MSX, WonderSwan, Neo Geo Pocket and Amstrad CPC.
+
+### Changed
+- In tile view, up and down on the controller stay in the same column.
+- A long game title gets smaller to fit instead of breaking in the middle of a word.
+- Marking a non-RetroAchievements game as beaten unticks Now Playing; the game stays in your Library marked Beaten.
+- Pinching only changes how many tiles show; the page itself no longer zooms. Guides keep their text size buttons and manuals their zoom buttons.
+- In full-screen Game Details and achievements, the D-pad moves between that screen's buttons and the right stick scrolls it.
+- New Discord invite link in About and the README.
+
+### Fixed
+- In the first row of tile view, left and right on the controller jumped to the search bar instead of the next game.
+- Moving down from a search result's tick box on Add your game(s) works again.
+
 ## v2.1.3.9
 
 The controller keyboard, the new Add your game(s), review scores from more sites and one game per row, brought over from the launcher.

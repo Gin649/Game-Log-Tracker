@@ -11,8 +11,8 @@ function manualGamesKey(){
 async function loadManualGames(){
   try{
     const r = await window.storage.get(manualGamesKey(), false);
-    if(r && r.value) return JSON.parse(r.value);
-  }catch(e){ /* not found under the normalized key, check the old format below */ }
+    if(r && r.value) return await splitBeatenFromPlaying(JSON.parse(r.value));
+  }catch(e){}
 
   // Fallback for games saved before this key was normalized, keyed by the
   // exact username string as originally typed.
@@ -30,6 +30,20 @@ async function loadManualGames(){
 
   return [];
 }
+// Once: beaten games used to keep Now Playing ticked (it was what kept them in the library). Beating a game now
+// unticks it, so the games already marked beaten are unticked to match. After this, a tick on a beaten game is a replay.
+const BEATEN_SPLIT_KEY = 'manual-beaten-not-playing-v1';
+async function splitBeatenFromPlaying(list){
+  let done = false;
+  try{ done = localStorage.getItem(BEATEN_SPLIT_KEY) === '1'; }catch(e){}
+  if(done || !Array.isArray(list) || !list.length) return list;
+  let changed = false;
+  list.forEach(g => { if(g && g.manualBeaten && g.manualStarted){ g.manualStarted = false; changed = true; } });
+  if(changed) await saveManualGames(list);
+  try{ localStorage.setItem(BEATEN_SPLIT_KEY, '1'); }catch(e){}
+  return list;
+}
+
 async function saveManualGames(list){
   try{ await window.storage.set(manualGamesKey(), JSON.stringify(list), false); }
   catch(e){ /* non-fatal */ }
@@ -213,6 +227,41 @@ const PLATFORM_TO_RA_CONSOLE = {
   'atari 7800': [51, /7800/],
   'nintendo 3ds': [62, /3ds/i],
   'nintendo dsi': [78, /dsi/i],
+  'arcade': [27, /arcade/i],
+  'turbografx-16/pc engine': [8, /pc engine|turbografx/i],
+  'pc engine': [8, /pc engine|turbografx/i],
+  'virtual boy': [28, /virtual boy/i],
+  'msx': [29, /^msx/i],
+  'sg-1000': [33, /sg-1000/i],
+  'amiga': [35, /amiga/i],
+  'colecovision': [44, /coleco/i],
+  'intellivision': [45, /intellivision/i],
+  'vectrex': [46, /vectrex/i],
+  'wonderswan': [53, /wonderswan/i],
+  'wonderswan color': [53, /wonderswan/i],
+  'neo geo pocket': [14, /neo geo pocket/i],
+  'neo geo pocket color': [14, /neo geo pocket/i],
+  'family computer disk system': [7, /nes|famicom/i],
+  'odyssey 2 / videopac g7000': [23, /odyssey/i],
+  'odyssey 2': [23, /odyssey/i],
+  'pokémon mini': [24, /pok[eé]mon mini/i],
+  'pokemon mini': [24, /pok[eé]mon mini/i],
+  'commodore c64/128/max': [30, /commodore 64|c64/i],
+  'commodore 64': [30, /commodore 64|c64/i],
+  'amstrad cpc': [37, /amstrad/i],
+  'pc-8800 series': [47, /pc-8/i],
+  'pc-8801': [47, /pc-8/i],
+  'pc-fx': [49, /pc-fx/i],
+  'neo geo cd': [56, /neo geo cd/i],
+  'fairchild channel f': [57, /channel f/i],
+  'watara/quickshot supervision': [63, /supervision/i],
+  'supervision': [63, /supervision/i],
+  'mega duck/cougar boy': [69, /mega duck/i],
+  'arduboy': [71, /arduboy/i],
+  'arcadia 2001': [73, /arcadia/i],
+  'turbografx-16/pc engine cd': [76, /cd/i],
+  'pc engine cd': [76, /cd/i],
+  'atari jaguar cd': [77, /jaguar cd/i],
 };
 
 // Consoles RA doesn't have that have been saved under more than one spelling. Each gets one name, so its games

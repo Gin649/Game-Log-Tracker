@@ -114,8 +114,9 @@ async function getGameRating(title, consoleName, forceRefresh){
 // Games matching a title, for "Add a game" (games RetroAchievements doesn't list). Resolves to
 // [{ id, name, platforms: [names], genres: [names], released: "YYYY-MM-DD" | null, cover: url | null }].
 // Waits up to 15 seconds and tries twice, since someone is waiting on it.
-async function searchIgdbGames(query){
-  const url = `${IGDB_WORKER}/igdb/search?q=${encodeURIComponent(query)}`;
+// limit (optional): more than the usual 10 results (Game Details' "Also on" collects every entry under one title).
+async function searchIgdbGames(query, limit){
+  const url = `${IGDB_WORKER}/igdb/search?q=${encodeURIComponent(query)}${limit ? '&limit=' + limit : ''}`;
   let lastErr = null;
   for(let i = 0; i < 2; i++){
     try{
@@ -131,24 +132,37 @@ async function searchIgdbGames(query){
 // IGDB's other names for a game and its time to beat, through the Worker (for games RetroAchievements has no data on).
 // Resolves to { name, id, alts: [names], beat: { hastily, normally, completely, count } | null }, or null when
 // IGDB has nothing or can't be reached. Found games are kept a month, misses a day, failures not at all.
-async function getIgdbInfo(title){
+// system (optional): the console, so the release dates are that console's (Game Details asks with it).
+async function getIgdbInfo(title, system){
   const clean = String(title).replace(/^(?:~[^~]*~\s*)+/, '').trim();
   if(!clean) return null;
-  const cacheKey = `igdb-info2:${clean.toLowerCase()}`;
+  const sys = system && system !== '—' ? String(system) : '';
+  const cacheKey = `igdb-info3:${clean.toLowerCase()}${sys ? '|' + sys.toLowerCase() : ''}`;
   try{
     const r = await window.storage.get(cacheKey, false);
     if(r && r.value){
       const parsed = JSON.parse(r.value);
-      const ttl = parsed.data ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+      // a found game is kept a month, but only a day while the Worker doesn't yet send the game modes, release dates
+      // by region and series (so they show up soon after it does)
+      const ttl = parsed.data && parsed.data.extras ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
       if(Date.now() - parsed.ts < ttl) return parsed.data;
     }
   }catch(e){}
   let data = null;
   try{
-    const res = await fetchWithTimeout(`${IGDB_WORKER}/igdb/info?name=${encodeURIComponent(clean)}`, 12000);
+    const res = await fetchWithTimeout(`${IGDB_WORKER}/igdb/info?name=${encodeURIComponent(clean)}${sys ? '&system=' + encodeURIComponent(sys) : ''}`, 12000);
     if(!res.ok) return null;
     const j = await res.json();
-    data = (j && j.id) ? { name: j.name, id: j.id, alts: Array.isArray(j.alts) ? j.alts : [], beat: j.beat || null, summary: typeof j.summary === 'string' ? j.summary : '' } : null;
+    const arr = (v) => Array.isArray(v) ? v : [];
+    data = (j && j.id) ? {
+      name: j.name, id: j.id, alts: arr(j.alts), beat: j.beat || null, summary: typeof j.summary === 'string' ? j.summary : '',
+      // Game Details extras: game modes and view ("Single player", "Side view"), first release by region
+      // ([{ region: 'NA'|'EU'|'JP'|…, date: 'YYYY-MM-DD' }]) and the other games in its series ([{ name, platform, year }])
+      extras: ('modes' in j || 'releases' in j || 'series' in j),
+      modes: arr(j.modes).filter(x => typeof x === 'string'),
+      releases: arr(j.releases).filter(x => x && x.region && x.date),
+      series: arr(j.series).filter(x => x && x.name),
+    } : null;
   }catch(e){ return null; }
   try{ await window.storage.set(cacheKey, JSON.stringify({ data, ts: Date.now() }), false); }catch(e){}
   return data;

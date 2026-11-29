@@ -81,6 +81,11 @@
   function getRoot(){
     if(menuOpen()) return $('#dropdown-menu');
     const top = topOverlay();
+    if(top && top.type === 'modal'){
+      // a full-screen panel (Game Details, achievements) covers the profile: move among its own buttons only
+      const fs = top.el.querySelector('.fs-panel');
+      if(fs && isVisible(fs)) return fs;
+    }
     return top ? top.el : document.body;
   }
 
@@ -96,7 +101,12 @@
       const top = topOverlay();
       if(top){
         if(top.type === 'guide') return $('#guide-reader-body');
-        if(top.type === 'modal') return top.el; // modals and the game profile scroll themselves
+        if(top.type === 'modal'){
+          // a full-screen panel (Game Details, achievements) scrolls itself, over the profile
+          const fs = document.querySelector('.fs-panel');
+          if(fs && isVisible(fs)) return fs;
+          return top.el; // modals and the game profile scroll themselves
+        }
         return null;
       }
     }
@@ -121,6 +131,7 @@
       if(el.getAttribute('tabindex') === '-1') return;
       if(el.tagName === 'INPUT' && /^(hidden|file)$/.test(el.type)) return;
       if(el.matches('.tile-remove')) return; // a tile's ✕ is for touch only
+      if(el.matches('.ag-result .ag-checkbox')) return; // a search result's tick box: B on the row ticks it
       const r = el.getBoundingClientRect();
       if(r.width <= 0 || r.height <= 0) return;
       out.push({ el, r });
@@ -164,6 +175,13 @@
     el.classList.add('pad-focus');
     memory.set(getRoot(), el);
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Something taller than the room under the pinned heading (a big game tile) can be left with its top under the
+    // search bar: line its top up just below the heading instead.
+    if(!el.closest(PINNED) && !el.closest('.modal-backdrop, .fs-panel, #dropdown-menu') && el.closest('.tab-panel')){
+      const under = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stk-all')) || 0;
+      const top = el.getBoundingClientRect().top;
+      if(under && top < under) window.scrollBy(0, top - under - 8);
+    }
   }
 
   function initialFocus(list){
@@ -177,11 +195,27 @@
   }
 
   // Makes sure the highlight sits on something usable on the current screen and returns it.
+  let profileShown = null; // the game whose profile last got its first highlight
+  let profileSeen = null, profileSeenAt = 0; // the profile on screen, and when it opened
   function ensureFocus(){
     const root = getRoot();
+    const profileOpen = $('#modal-backdrop').classList.contains('open');
+    if(!profileOpen) profileShown = null;
     if(focusEl && focusEl.isConnected && root.contains(focusEl) && isVisible(focusEl)) return focusEl;
     const list = candidates(root);
     if(!list.length){ setFocus(null); return null; }
+    // A game's profile opens with the highlight on Play on this device (coming back to it from a guide or the
+    // achievements keeps where you were)
+    if(profileOpen && root.id === 'modal-backdrop'){
+      const card = $('#modal-card'), gid = card ? String(card.dataset.gameId || '') : '';
+      if(gid !== profileSeen){ profileSeen = gid; profileSeenAt = Date.now(); }
+      const play = list.find(i => i.el.id === 'modal-play-btn');
+      if(play && gid !== profileShown){
+        profileShown = gid;
+        setFocus(play.el);
+        return play.el;
+      }
+    }
     let el = focusSig ? refind(list, focusSig) : null;
     if(!el){
       const saved = memory.get(root);
@@ -206,7 +240,7 @@
       // middle. They are still the same row: up and down leave the row, they never step to another blade.
       const chipRow = cur.closest('#system-chips');
       for(const it of list){
-        if(it.el === cur) continue;
+        if(it.el === cur || cur.contains(it.el)) continue; // up and down leave the row, never step inside it
         if(chipRow && chipRow.contains(it.el)) continue;
         if(dir === 'down' ? it.r.top <= c0.top + 12 : it.r.top >= c0.top - 12) continue; // same row, or behind
         ahead.push(it);
@@ -244,6 +278,13 @@
       }
     }
     const c = cur.getBoundingClientRect();
+    if((dir === 'left' || dir === 'right') && cur.matches(TILE) && !cur.closest(PINNED)){
+      // Left and right on a game tile stay on its row of games. The search bar pinned above the first row (and the
+      // header beside it) sit so close that they used to win, so the middle games of the first row couldn't be reached.
+      const row = list.filter(it => it.el.matches(TILE) && !it.el.closest(PINNED)
+        && it.r.top < c.bottom - 4 && it.r.bottom > c.top + 4);
+      list = row;
+    }
     const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
     let best = null, bestScore = Infinity;
     for(const it of list){
@@ -334,9 +375,9 @@
       // Entering a row of headings or filters lands on the one you are on: the Game heading, the current
       // console, the current tab.
       const grid = next.matches(TILE) ? next.closest('.tile-grid, .cart-grid, .year-icons') : null;
-      if(grid && (grid.matches('.tile-grid') || !grid.contains(cur))){
-        // Coming into any grid of tiles lands on the first tile of the row, at the left. In the Library and Backlog
-        // tile view, up and down then keep to the leftmost tile of each row.
+      if(grid && !grid.contains(cur)){
+        // Coming into any grid of tiles lands on the first tile of the row, at the left. Inside the grid, up and down
+        // stay in the same column (the tile straight above or below).
         const top = next.getBoundingClientRect().top;
         let left = next, l = next.getBoundingClientRect().left;
         grid.querySelectorAll(TILE).forEach(t => {
@@ -626,6 +667,15 @@
       restoreTimer = 0;
       const ok = focusEl && focusEl.isConnected && getRoot().contains(focusEl) && isVisible(focusEl);
       if(padMode && !ok) ensureFocus();
+      else if(padMode && profileSeen && profileSeen !== profileShown && Date.now() - profileSeenAt < 3000
+          && $('#modal-backdrop').classList.contains('open')){
+        // Play on this device is added a moment after the profile opens: move onto it when it shows up
+        const play = document.getElementById('modal-play-btn'), card = $('#modal-card');
+        if(play && isVisible(play) && card && String(card.dataset.gameId || '') === profileSeen){
+          profileShown = profileSeen;
+          setFocus(play);
+        }
+      }
     }, 120);
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 
