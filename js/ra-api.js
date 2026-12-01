@@ -59,7 +59,8 @@ async function raFetch(endpoint, params, opts){
     catch(e){
       if(!e.rateLimited || tries >= (bg ? 3 : 1)) throw e;
       const backoff = 2000 * Math.pow(2, tries);
-      if(bg) raCooldownUntil = Math.max(raCooldownUntil, Date.now() + backoff);
+      // background loads wait too, so they don't add to the limit while it lasts
+      raCooldownUntil = Math.max(raCooldownUntil, Date.now() + backoff);
       await new Promise(r => setTimeout(r, backoff));
     }
   }

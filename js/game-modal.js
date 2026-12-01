@@ -6,7 +6,7 @@ function showError(msg){
 
 // Game detail modal (manually-added games)
 // Game detail modal
-async function getGameExtended(gameId){
+async function getGameExtended(gameId, opts){
   if(gameExtendedCache[gameId]) return gameExtendedCache[gameId];
 
   const cacheKey = `ra-gameinfo:${gameId}`;
@@ -21,7 +21,7 @@ async function getGameExtended(gameId){
     }
   }catch(e){ /* not cached yet */ }
 
-  const data = await raFetch('API_GetGameExtended.php', { i: gameId });
+  const data = await raFetch('API_GetGameExtended.php', { i: gameId }, opts);
   gameExtendedCache[gameId] = data;
   try{ await window.storage.set(cacheKey, JSON.stringify({ data, ts: Date.now() }), false); }catch(e){ /* non-fatal */ }
   return data;
