@@ -8,7 +8,7 @@ const achTracker = (function(){
   const DAY = 86400000;
   const CHUNK = 30 * DAY;  // how much time one request covers
   const FULL = 500;        // a reply this long may have been cut short, so its span is asked for again in halves
-  const key = () => `ra-ach-tracker:${creds.username}`;
+  const key = () => `ra-ach-tracker:${raUserKey()}`;
   let data = null;         // { from, upTo, done, items: { achievementId: [time, points, hardcore 0/1] } }
   let loadedFor = '';
   let busy = false;
@@ -19,8 +19,8 @@ const achTracker = (function(){
   }
 
   async function load(){
-    if(loadedFor === creds.username) return;
-    loadedFor = creds.username;
+    if(loadedFor === raUserKey()) return;
+    loadedFor = raUserKey();
     data = null;
     try{
       const r = await window.storage.get(key(), false);
@@ -87,6 +87,17 @@ const achTracker = (function(){
     }
   }
 
+  // New unlocks seen while a game runs (from the recent unlocks the app already asked for): added and shown straight
+  // away, with no request of their own. The next refresh still checks the whole span, so nothing is lost if one is missed.
+  async function addUnlocks(list){
+    if(!creds || !creds.username) return;
+    try{ await load(); }catch(e){}
+    if(!data || !data.done) return; // the first full fetch is still running and will pick these up
+    add(list);
+    save();
+    render();
+  }
+
   // Shows what is saved, before anything is fetched.
   async function show(){
     try{ await load(); }catch(e){}
@@ -120,5 +131,5 @@ const achTracker = (function(){
     }).join('');
   }
 
-  return { refresh, show, render };
+  return { refresh, show, render, addUnlocks };
 })();

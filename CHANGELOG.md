@@ -2,6 +2,28 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.1
+
+Game of the Month, Currently playing, Social and more, brought over from the launcher.
+
+### Added
+- GotM tab, after Beaten: a tab for each club (Gin649's GotM, PRGC, RH GotX and Club Retro, plus RA AotW for RetroAchievements' Achievement of the Week, with whether you've earned it) with the games it's playing now, when each one ends, where you are with it (Backlog, In progress, Beaten or Mastered), and + Backlog for the ones you don't have yet. Picking a game opens its profile, adding it to your Backlog first if you don't have it. Games that aren't on RetroAchievements (like a PC pick) can be added too. The club's Discord link opens in a new tab or the Discord app.
+- Currently playing at the top of Last Played: the game you're playing (or last played) with RetroAchievements' live status for it. While you play, that game's profile shows the same line.
+- Last Played keeps up while you play: when RetroAchievements shows you're in a game, the app checks for new unlocks every 10 seconds while it's on screen. A new one updates the game's count, percentage and award everywhere, Recent unlocks, the Achievement Tracker and your points.
+- Set in Development: the profile of a game with no achievements yet shows a badge when someone on RetroAchievements is making a set for it. Tap it to see who, when they started and how long their claim runs.
+- Social in game profiles, under ROM Hacks: the people you follow and how far they are in the game next to you, with who has beaten or mastered it and when. It only loads when you open it.
+- Revised sets: when RetroAchievements adds achievements to a set you've beaten or mastered, the game gets a teal asterisk in the Library, Backlog and Beaten tab, and its profile says how many are new. Your award stays.
+- Saved guides and manuals in the Data window: every guide you imported and manual you downloaded, with its size, so the ones you no longer need can be deleted in one place.
+
+### Changed
+- Recent unlocks on Last Played shows your three newest; More shows the rest.
+- Backups are much smaller: they leave out guides you imported and lookups the app can fetch again.
+- On a phone the five tabs share the row so they all fit.
+
+### Fixed
+- Game Details and the box art picker no longer show the description or cover of a different game with the same name on another console.
+- Your playtime when you beat a game and the Achievement Tracker's year could be split in two when your username was typed with different capitals. They're now kept under one name, and the two copies are merged the first time the app starts.
+
 ## v2.1.4.0
 
 The new floaty look, game profile and Game Details, brought over from the launcher.

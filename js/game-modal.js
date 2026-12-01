@@ -278,6 +278,8 @@ function renderCustomGameModal(gameId, local, card){
     `;
 
   placeHeroCover(card);
+  // a set being made for it on RetroAchievements (claims.js)
+  if(typeof showSetInDevelopment === 'function') showSetInDevelopment(card, { raId: null, title: local.Title, console: local.ConsoleName });
   const startedCheckbox = card.querySelector('#manual-started-checkbox');
   const checkbox = card.querySelector('#manual-beaten-checkbox');
   const dateWrap = card.querySelector('#manual-beaten-date-wrap');
@@ -585,6 +587,8 @@ async function openGameModal(gameId, opts){
           <button id="modal-playtime-refresh" class="pt-refresh-btn" title="Re-check playtime with RetroAchievements" aria-label="Refresh playtime">⟳</button></div></div>`,
         details: [['Genre', genre], ['Released', releasedLabel], ['Publisher', publisher, true]],
       })}
+      ${typeof revisedNoteHtml === 'function' && local && awardCountsInMode(awardKind) ? revisedNoteHtml({ GameID: gameId, customConsole: false, HighestAwardKind: awardKind,
+        MaxPossible: totalAch, NumAwarded: local.NumAwarded ?? local.NumAchieved, NumAwardedHardcore: local.NumAwardedHardcore }) : ''}
       ${preRa && (preRa.minutes || preRa.beaten) ? `<div class="modal-progress gp-notes">
         ${preRa.minutes ? `<div class="row"><span>Playtime before RetroAchievements</span><span style="color:var(--gold)">${playLogTime(preRa.minutes)}</span></div>` : ''}
         ${preRa.beaten ? `<div class="row pre-ra-note"><span>* Beaten${formatManualBeatenDate(preRa.beatenDate) ? ' on ' + formatManualBeatenDate(preRa.beatenDate) : ''}, before it was tracked on RetroAchievements.</span></div>` : ''}
@@ -612,6 +616,11 @@ async function openGameModal(gameId, opts){
       <div class="guide-panel" id="modal-patch-panel" style="display:none;"></div>
       ` : ''}
 
+      ${totalAch ? `
+      <button class="btn-view-achievements" id="modal-social-btn"><span class="arrow">▸</span> Social</button>
+      <div class="guide-panel" id="modal-social-panel" style="display:none;"></div>
+      ` : ''}
+
       <button class="btn-view-achievements" id="modal-yt-btn"><span class="arrow">▸</span> Search YouTube</button>
       <div class="guide-panel" id="modal-yt-panel" style="display:none;"></div>
 
@@ -624,6 +633,10 @@ async function openGameModal(gameId, opts){
     `;
 
   placeHeroCover(card);
+  // no achievements yet: a set may be being made for it (claims.js)
+  if(!totalAch && typeof showSetInDevelopment === 'function') showSetInDevelopment(card, { raId: gameId, title, console: console_ });
+  // "Currently playing" and where you are in the game, when it's the one you're playing (now-playing.js)
+  if(typeof nowPlaying !== 'undefined') nowPlaying.renderProfile();
   const ptRefreshBtn = card.querySelector('#modal-playtime-refresh');
   if(ptRefreshBtn){
     ptRefreshBtn.addEventListener('click', async () => {
@@ -657,6 +670,7 @@ async function openGameModal(gameId, opts){
   setupCheatsUI(gameId, title, card, console_);
   setupWalkthroughUI(gameId, title, card, console_);
   if(isCartridgeConsole(console_)) setupRomPatchUI(gameId, title, card, console_);
+  if(typeof setupGameSocial === 'function') setupGameSocial(card, gameId);
 
   const achBtn = card.querySelector('#modal-view-ach-btn');
   const achWrap = card.querySelector('#modal-achievements');

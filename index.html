@@ -137,9 +137,11 @@
       <button class="tab-btn" data-tab="library">Game Library</button>
       <button class="tab-btn" data-tab="backlog">Backlog</button>
       <button class="tab-btn" data-tab="year">Beaten</button>
+      <button class="tab-btn" data-tab="gotm">GotM</button>
     </div>
 
     <div id="tab-overview" class="tab-panel active">
+      <div id="now-playing" class="now-playing" style="display:none;"></div>
       <div class="section-title">Recently played</div>
       <div id="recent-games" class="cart-grid"><div class="loading">Loading</div></div>
 
@@ -148,6 +150,7 @@
 
       <div class="section-title">Recent unlocks</div>
       <div id="recent-unlocks" class="unlock-list"><div class="loading">Loading</div></div>
+      <button type="button" id="recent-unlocks-more" class="unlocks-more" style="display:none;">More</button>
     </div>
 
     <div id="system-chips" class="chip-row"></div>
@@ -165,6 +168,10 @@
 
     <div id="tab-year" class="tab-panel">
       <div id="year-wrap"><div class="loading">Loading</div></div>
+    </div>
+
+    <div id="tab-gotm" class="tab-panel">
+      <div id="clubs" class="clubs"><div class="loading">Loading</div></div>
     </div>
 
     <div id="tab-backlog" class="tab-panel">
@@ -294,7 +301,7 @@
       <div class="field">
         <label>Export</label>
         <button class="btn-primary" id="data-export-btn" style="width:100%;">Download backup (.json)</button>
-        <div class="hint">Saves a file containing everything stored locally by this app.</div>
+        <div class="hint">Saves a file with your games, settings and progress. Guides you imported, downloaded manuals and lookups the app can fetch again are left out, so the file stays small.</div>
       </div>
 
       <div class="field">
@@ -302,6 +309,12 @@
         <input type="file" id="data-import-file" accept="application/json" style="display:none;">
         <button id="data-import-btn" style="width:100%; background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: var(--radius); font-family: 'Space Mono', monospace; font-weight: 700; font-size:0.8125rem; cursor: pointer; padding: 11px 20px;">Choose backup file…</button>
         <div class="hint">Loads a previously exported backup into this device. Existing local data with matching keys will be overwritten.</div>
+      </div>
+
+      <div class="field">
+        <button class="data-line-btn" id="data-saved-btn" type="button">Saved guides and manuals ▸</button>
+        <div id="data-saved" style="display:none;margin-top:10px;"></div>
+        <div class="hint">Guides you imported and manuals you downloaded stay on this device until you delete them, and aren't in backups. Delete the ones you don't need any more here.</div>
       </div>
 
       <div id="data-status"></div>
@@ -385,7 +398,13 @@
 <script src="js/social.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/android-promo.js"></script>
+<script src="js/saved-files.js"></script>
 <script src="js/ach-tracker.js"></script>
+<script src="js/clubs.js"></script>
+<script src="js/now-playing.js"></script>
+<script src="js/claims.js"></script>
+<script src="js/revised.js"></script>
+<script src="js/game-social.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/gestures.js"></script>
 <script src="js/device-status.js"></script>

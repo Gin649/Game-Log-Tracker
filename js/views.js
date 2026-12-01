@@ -143,12 +143,35 @@ function renderRecentGames(games){
   el.querySelectorAll('.cart').forEach(card => {
     card.addEventListener('click', () => openGameModal(Number(card.getAttribute('data-game-id'))));
   });
+  if(typeof nowPlaying !== 'undefined') nowPlaying.render(); // Currently playing / Last played above the list
 }
+
+// Recent unlocks shows three; More shows the rest (up to 10) and Less goes back to three.
+let unlocksAll = false;
+let unlocksLast = null;
+(function setupUnlocksMore(){
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', setupUnlocksMore); return; }
+  const btn = document.getElementById('recent-unlocks-more');
+  if(!btn) return;
+  btn.addEventListener('click', () => {
+    unlocksAll = !unlocksAll;
+    if(unlocksLast) renderUnlocks(unlocksLast);
+  });
+})();
 
 function renderUnlocks(list){
   const el = $('#recent-unlocks');
+  // kept so the check while a game runs (gestures.js) can tell which unlocks are new
+  window.shownUnlockKeys = (list || []).map(a => a.AchievementID + ':' + a.Date + ':' + Number(a.HardcoreMode || 0));
+  unlocksLast = list;
+  const more = document.getElementById('recent-unlocks-more');
+  const total = Math.min(10, (list || []).length);
+  if(more){
+    more.style.display = total > 3 ? '' : 'none';
+    more.textContent = unlocksAll ? 'Less' : 'More';
+  }
   if(!list || list.length === 0){ el.innerHTML = '<div class="empty">No unlocks in the last few days. Go play something!</div>'; return; }
-  el.innerHTML = list.slice(0, 10).map(a => {
+  el.innerHTML = list.slice(0, unlocksAll ? 10 : 3).map(a => {
     const isHardcore = Number(a.HardcoreMode) === 1;
     return `
       <div class="unlock">
@@ -672,7 +695,7 @@ function renderLibrary(){
             : (g.lastPlayed ? timeAgoShort(g.lastPlayed) : 'Never');
           return label + `
             <tr data-game-id="${g.GameID}">
-              <td><div class="g-title"><img src="${imgUrl(g.ImageIcon)}" alt="" loading="lazy" decoding="async"><span>${esc(g.Title)}${preRaStar(g.GameID)}</span>${g.manual ? `<button class="manual-remove" data-remove-id="${g.GameID}" title="Remove">✕</button>` : ''}</div></td>
+              <td><div class="g-title"><img src="${imgUrl(g.ImageIcon)}" alt="" loading="lazy" decoding="async"><span>${esc(g.Title)}${preRaStar(g.GameID)}${typeof revisedStar === 'function' ? revisedStar(g) : ''}</span>${g.manual ? `<button class="manual-remove" data-remove-id="${g.GameID}" title="Remove">✕</button>` : ''}</div></td>
               ${showAward ? `<td>${awardCell}</td>` : ''}
               <td>${progressCell}</td>
               <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--gold)">${hoursLabel}</td>
@@ -716,7 +739,7 @@ function tileHtml(g, backlog){
   }
   return `<div class="cart" data-game-id="${g.GameID}">
       <div class="art-wrap"><img class="art" src="${imgUrl(g.ImageIcon)}" alt="${esc(g.Title)}" loading="lazy" decoding="async">${badge}${remove}</div>
-      <div class="body"><p class="title">${esc(g.Title)}${preRaStar(g.GameID)}</p><p class="console">${esc(g.ConsoleName || '')}</p>${foot}</div>
+      <div class="body"><p class="title">${esc(g.Title)}${preRaStar(g.GameID)}${typeof revisedStar === 'function' ? revisedStar(g) : ''}</p><p class="console">${esc(g.ConsoleName || '')}</p>${foot}</div>
     </div>`;
 }
 
@@ -870,7 +893,7 @@ function renderBacklog(){
         <tbody>
           ${rows.map(g => `
             <tr data-game-id="${g.GameID}">
-              <td><div class="g-title"><img src="${imgUrl(g.ImageIcon)}" alt="" loading="lazy" decoding="async"><span>${esc(g.Title)}${preRaStar(g.GameID)}</span>${g.manual ? `<button class="manual-remove" data-remove-id="${g.GameID}" title="Remove">✕</button>` : ''}</div></td>
+              <td><div class="g-title"><img src="${imgUrl(g.ImageIcon)}" alt="" loading="lazy" decoding="async"><span>${esc(g.Title)}${preRaStar(g.GameID)}${typeof revisedStar === 'function' ? revisedStar(g) : ''}</span>${g.manual ? `<button class="manual-remove" data-remove-id="${g.GameID}" title="Remove">✕</button>` : ''}</div></td>
               ${showSystem ? `<td style="color:var(--muted);font-size:0.75rem;">${esc(g.ConsoleName || '—')}</td>` : ''}
               <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--muted)">${g.customConsole ? 'Not on RA' : (Number(g.MaxPossible) || 0) + (backlogPointsOf(g) != null ? ' / ' + backlogPointsOf(g) + ' pts' : '')}</td>
             </tr>
@@ -955,7 +978,7 @@ function renderByYear(){
               return `
               <div class="year-item" data-game-id="${g.GameID}" title="${esc(g.Title)}">
                 <img src="${imgUrl(g.ImageIcon)}" alt="${esc(g.Title)}">
-                ${pill}
+                ${pill}${typeof revisedStar === 'function' && !g.customConsole && revisedStar(g) ? '<span class="year-revised" title="Set revised: new achievements since you beat it">*</span>' : ''}
               </div>
             `;
             }).join('')}

@@ -4,7 +4,7 @@
 // keeps serving its own files, so old and new code never mix.
 
 const CACHE_PREFIX = 'gl-tracker-';
-const CACHE_NAME = CACHE_PREFIX + 'v178';
+const CACHE_NAME = CACHE_PREFIX + 'v179';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -34,7 +34,13 @@ const ASSETS_TO_CACHE = [
   './js/social.js',
   './js/settings.js',
   './js/android-promo.js',
+  './js/saved-files.js',
   './js/ach-tracker.js',
+  './js/clubs.js',
+  './js/now-playing.js',
+  './js/claims.js',
+  './js/revised.js',
+  './js/game-social.js',
   './js/sync.js',
   './js/gestures.js',
   './js/device-status.js',

@@ -24,18 +24,30 @@ function closeAboutModal(){
 // Cached RA data is refetched on demand, so it would only make backup files bigger.
 // (ra-snap: is not one of them: the playtime at the moment a game was beaten can't be fetched again.)
 const REBUILDABLE_CACHE_PREFIXES = ['ra-hours:', 'ra-gameinfo:', 'ra-ach:', 'ra-dash:', 'boxcand:',
-  'ra-gamelist:', 'ss3-info:', 'igdb-info2:', 'rating-igdb:', 'rating-igdb2:', 'guide-archive-index:', 'rapatches-tree-cache-v3',
-  'social-cache:', 'backlog-points'];
+  'ra-gamelist:', 'ss3-info:', 'igdb-info2:', 'igdb-info3:', 'igdb-info4:', 'rating-igdb:', 'rating-igdb2:', 'guide-archive-index:',
+  'rapatches-tree-cache-v3', 'social-cache:', 'backlog-points', 'ra-claims', 'clubs:'];
 // A base ROM remembered for the ROM patcher is raw bytes, which a JSON file can't hold. It is left out of backups and
 // picked again when needed.
 const isRememberedRom = (rawKey) => /^(priv|shared):rom:/.test(rawKey);
+// Guides you imported are big text files you still have (or can download again), so exports leave them out.
+// Manuals are kept in their own store and were never in exports.
+const isImportedGuide = (rawKey) => /^(priv|shared):guide:/.test(rawKey);
 function isRebuildableCache(rawKey){
   return REBUILDABLE_CACHE_PREFIXES.some(p => rawKey.startsWith('priv:' + p) || rawKey.startsWith('shared:' + p));
+}
+// Any other saved lookup: these carry the time they were saved ("ts") and are fetched again when needed. This keeps
+// exports small as new lookups are added, without each one having to be listed above.
+function isSavedLookup(e){
+  if(/^(priv|shared):ra-snap:/.test(String(e && e.key))) return false; // your playtime when you beat a game: can't be fetched again
+  const v = e && e.value;
+  if(typeof v !== 'string' || v.charAt(0) !== '{' || v.indexOf('"ts":') === -1) return false;
+  try{ const o = JSON.parse(v); return !!o && typeof o.ts === 'number'; }catch(err){ return false; }
 }
 
 async function exportLocalData(){
   const all = await window.storage._getAllRaw(); // [{key, value}, ...]
-  const entries = all.filter(e => !isRebuildableCache(String(e.key)) && !isRememberedRom(String(e.key)));
+  const entries = all.filter(e => !isRebuildableCache(String(e.key)) && !isRememberedRom(String(e.key))
+    && !isImportedGuide(String(e.key)) && !isSavedLookup(e));
   const payload = {
     app: 'Game Log Tracker',
     exportedAt: new Date().toISOString(),

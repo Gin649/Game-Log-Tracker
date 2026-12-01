@@ -52,8 +52,8 @@ async function loadBoxCandidates(ctx){
       ? fetchWithTimeout(`${SS_WORKER}/ss/info?title=${encodeURIComponent(clean)}&system=${encodeURIComponent(ctx.consoleName)}`, 15000)
           .then(r => r.ok ? r.json() : null).catch(() => null)
       : Promise.resolve(null);
-    const ig = fetchWithTimeout(`${SS_WORKER}/igdb/info?name=${encodeURIComponent(clean)}`, 12000)
-      .then(r => r.ok ? r.json() : null).catch(() => null);
+    // the console too, so IGDB's cover is this game's and never another game of the same name on another system
+    const ig = getIgdbInfo(clean, ctx.consoleName).catch(() => null);
     const [s, g] = await Promise.all([ss, ig]);
     if(s && s.found){
       (Array.isArray(s.boxes) && s.boxes.length ? s.boxes : (s.box ? [{ label: 'ScreenScraper', url: s.box }] : []))

@@ -650,7 +650,7 @@
     setRightStick(0);
   }
 
-  window.GLTPad = { b, rs: setRightStick, reset, back: goBack };
+  window.GLTPad = { b, rs: setRightStick, reset, back: goBack, focused: () => focusEl, focus: (el) => setFocus(el) };
 
   // Touching the screen hides the highlight; the controller brings it back.
   ['touchstart', 'mousedown'].forEach(type => document.addEventListener(type, () => {

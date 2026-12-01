@@ -1,6 +1,6 @@
 // Loading the library from RA, connect/disconnect, and the casual/hardcore toggle.
 
-const dashCacheKey = () => `ra-dash:${creds.username}`;
+const dashCacheKey = () => `ra-dash:${raUserKey()}`;
 
 async function loadDashCache(){
   try{
@@ -83,11 +83,16 @@ function renderLibraryViews(){
     console.error('renderByYear failed:', e);
     $('#year-wrap').innerHTML = `<div class="error-box">Couldn't display beaten by year: ${e.message}</div>`;
   }
+
+  // the progress on the Game of the Month cards
+  try{ if(typeof clubs !== 'undefined') clubs.render(); }
+  catch(e){ console.error('clubs.render failed:', e); }
 }
 
 async function loadAll(opts){
   const forcePlaytimeRefresh = !!(opts && opts.forceRecentPlaytime);
   await enqueueTask(async () => {
+    await migrateUserKeyCase();
   // Show the last saved copy right away while the fresh data loads. An explicit
   // refresh skips this since the screens are already filled in.
   await loadPreRaInfo();
