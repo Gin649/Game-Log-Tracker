@@ -5,7 +5,7 @@ Notable changes to Game Log Tracker, newest first.
 ## v2.1.4.3
 
 ### Changed
-- RetroAchievements' Achievement of the Week moved from the GotM tab to Last Played, between the Achievement Tracker and Recent unlocks, with its game shown as a card like the clubs' (+ Backlog, progress, Beaten or Mastered).
+- RetroAchievements' Achievement of the Week moved from the GotM tab to Last Played, between the Achievement Tracker and Recent unlocks, with its game shown as a card like the clubs' (+ Backlog, progress, Beaten or Mastered). It's hidden when there isn't one, and the GotM tab now has just the four clubs.
 
 ### Fixed
 - Long patch names in ROM Hacks now show in full instead of being cut off.
@@ -17,28 +17,34 @@ Notable changes to Game Log Tracker, newest first.
 
 ### Added
 - ROM Hacks can now open patches packed in 7z and rar files, as well as zips (many N64 hacks come as 7z). A ROM kept in a 7z or rar can be patched too. The unpacker is only downloaded (about 0.5 MB) the first time you open a 7z or rar, so the app itself stays the same size.
+- A downloaded patch is recognised by what's inside the file, not its name, so a zip, 7z or rar is opened whatever it's called.
+- The README credits libarchive.js (MIT), which the 7z and rar unpacking uses; its licence is in the licences folder.
 
 ## v2.1.4.1
 
 Game of the Month, Currently playing, Social and more, brought over from the launcher.
 
 ### Added
-- GotM tab, after Beaten: a tab for each club (Gin649's GotM, PRGC, RH GotX and Club Retro, plus RA AotW for RetroAchievements' Achievement of the Week, with whether you've earned it) with the games it's playing now, when each one ends, where you are with it (Backlog, In progress, Beaten or Mastered), and + Backlog for the ones you don't have yet. Picking a game opens its profile, adding it to your Backlog first if you don't have it. Games that aren't on RetroAchievements (like a PC pick) can be added too. The club's Discord link opens in a new tab or the Discord app.
+- GotM tab, after Beaten: a tab for each club (Gin649's GotM, PRGC, RH GotX and Club Retro, plus RA AotW for RetroAchievements' Achievement of the Week, with whether you've earned it) with the games it's playing now, when each one ends, where you are with it (Backlog, In progress, Beaten or Mastered), and + Backlog for the ones you don't have yet. Picking a game opens its profile, adding it to your Backlog first if you don't have it. Games that aren't on RetroAchievements (like a PC pick) can be added too. The club's Discord link opens in a new tab or the Discord app. PRGC's games and votes come straight from its website, and the club list is shared with the Android app, so picks change without an app update. The clubs are looked at again every 30 minutes (and when you open the tab after that), and the progress on each card follows your Library. The last copy is kept, so the tab still shows when you're offline.
 - Currently playing at the top of Last Played: the game you're playing (or last played) with RetroAchievements' live status for it. While you play, that game's profile shows the same line.
 - Last Played keeps up while you play: when RetroAchievements shows you're in a game, the app checks for new unlocks every 10 seconds while it's on screen. A new one updates the game's count, percentage and award everywhere, Recent unlocks, the Achievement Tracker and your points.
 - Set in Development: the profile of a game with no achievements yet shows a badge when someone on RetroAchievements is making a set for it. Tap it to see who, when they started and how long their claim runs.
-- Social in game profiles, under ROM Hacks: the people you follow and how far they are in the game next to you, with who has beaten or mastered it and when. It only loads when you open it.
-- Revised sets: when RetroAchievements adds achievements to a set you've beaten or mastered, the game gets a teal asterisk in the Library, Backlog and Beaten tab, and its profile says how many are new. Your award stays.
-- Saved guides and manuals in the Data window: every guide you imported and manual you downloaded, with its size, so the ones you no longer need can be deleted in one place.
+- Social in game profiles, under ROM Hacks: the people you follow and how far they are in the game next to you, with who has beaten or mastered it and when, counted in hardcore or softcore like the rest of the app. It only loads when you open it, so profiles open as fast as before.
+- Revised sets: when RetroAchievements adds achievements to a set you've beaten or mastered, the game gets a teal asterisk in the Library, Backlog and Beaten tab, and its profile says how many are new. Your award stays. Every game you've beaten or mastered is checked once in the background, slowly, and again only when its set changes.
+- Saved guides and manuals in the Data window: every guide you imported and manual you downloaded, with its size, biggest first, so the ones you no longer need can be deleted in one place.
 
 ### Changed
 - Recent unlocks on Last Played shows your three newest; More shows the rest.
-- Backups are much smaller: they leave out guides you imported and lookups the app can fetch again.
+- Backups are much smaller: they leave out guides you imported and lookups the app can fetch again. The note under Download backup in the Data window says what's left out.
+- The controller's highlight stays where it was when Currently playing or the GotM tab redraws, instead of jumping back to the top.
 - On a phone the five tabs share the row so they all fit.
 
 ### Fixed
 - Game Details and the box art picker no longer show the description or cover of a different game with the same name on another console.
 - Your playtime when you beat a game and the Achievement Tracker's year could be split in two when your username was typed with different capitals. They're now kept under one name, and the two copies are merged the first time the app starts.
+
+### Not brought over
+- The launcher's ROM check under Play, its Resume button and its own box art and playtime fixes, since they need ROMs or a running game on the device. Arcade box art from ScreenScraper improves here too once the RA proxy Worker is updated.
 
 ## v2.1.4.0
 
