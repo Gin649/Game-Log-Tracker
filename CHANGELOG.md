@@ -44,7 +44,7 @@ Game of the Month, Currently playing, Social and more, brought over from the lau
 - Your playtime when you beat a game and the Achievement Tracker's year could be split in two when your username was typed with different capitals. They're now kept under one name, and the two copies are merged the first time the app starts.
 
 ### Not brought over
-- The launcher's ROM check under Play, its Resume button and its own box art and playtime fixes, since they need ROMs or a running game on the device. Arcade box art from ScreenScraper improves here too once the RA proxy Worker is updated.
+- The launcher's ROM check under Play, its Resume button and its own box art and playtime fixes, since they need ROMs or a running game on the device. The arcade box art fix lives in the RA proxy Worker, which both apps share, so the PWA gets it once that Worker is deployed.
 
 ## v2.1.4.0
 
