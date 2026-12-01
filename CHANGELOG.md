@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.2
+
+### Added
+- ROM Hacks can now open patches packed in 7z and rar files, as well as zips (many N64 hacks come as 7z). A ROM kept in a 7z or rar can be patched too. The unpacker is only downloaded (about 0.5 MB) the first time you open a 7z or rar, so the app itself stays the same size.
+
 ## v2.1.4.1
 
 Game of the Month, Currently playing, Social and more, brought over from the launcher.

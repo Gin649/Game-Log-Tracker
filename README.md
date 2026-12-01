@@ -125,3 +125,5 @@ Questions or bugs: open an issue here, or find me on Discord.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+7z and rar patches are opened with [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) (MIT, see [licences/mit-libarchivejs.txt](licences/mit-libarchivejs.txt)), which bundles libarchive (BSD).
