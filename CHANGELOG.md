@@ -2,6 +2,14 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.3
+
+### Changed
+- RetroAchievements' Achievement of the Week moved from the GotM tab to Last Played, between the Achievement Tracker and Recent unlocks, with its game shown as a card like the clubs' (+ Backlog, progress, Beaten or Mastered).
+
+### Fixed
+- Long patch names in ROM Hacks now show in full instead of being cut off.
+
 ## v2.1.4.2
 
 ### Changed
