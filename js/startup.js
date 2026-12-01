@@ -60,6 +60,42 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   soon();
 })();
 
+// The five tabs stay on one row. When they don't fit (a small screen like the Thor's bottom one, or a larger text
+// size), their text and side padding shrink just enough to fit; when they fit, they're left exactly as they are.
+(function fitTabs(){
+  const root = document.documentElement;
+  let lastKey = '';
+  function fit(){
+    const tabs = document.querySelector('.tabs');
+    if(!tabs || !tabs.clientWidth) return;
+    const key = [tabs.clientWidth, root.style.fontSize, root.getAttribute('data-theme') || '', document.fonts ? document.fonts.status : ''].join('|');
+    if(key === lastKey) return;
+    lastKey = key;
+    const btns = Array.from(tabs.querySelectorAll('.tab-btn'));
+    btns.forEach(b => { b.style.fontSize = ''; b.style.paddingLeft = ''; b.style.paddingRight = ''; });
+    // a few passes: padding doesn't shrink in step with the text, so the first guess can be a little off
+    for(let pass = 0; pass < 3; pass++){
+      const over = tabs.scrollWidth - tabs.clientWidth;
+      if(over <= 0) break;
+      const ratio = Math.max(0.5, (tabs.clientWidth - 2) / tabs.scrollWidth);
+      btns.forEach(b => {
+        const cs = getComputedStyle(b);
+        b.style.fontSize = (parseFloat(cs.fontSize) * ratio) + 'px';
+        b.style.paddingLeft = b.style.paddingRight = Math.max(5, parseFloat(cs.paddingLeft) * ratio) + 'px';
+      });
+    }
+  }
+  let queued = false;
+  const soon = () => { if(queued) return; queued = true; requestAnimationFrame(() => { queued = false; fit(); }); };
+  const tabs = document.querySelector('.tabs');
+  if(window.ResizeObserver && tabs) new ResizeObserver(soon).observe(tabs);
+  window.addEventListener('resize', soon);
+  // text size and theme changes land on <html>
+  new MutationObserver(soon).observe(root, { attributes: true, attributeFilter: ['style', 'data-theme', 'class'] });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lastKey = ''; soon(); });
+  soon();
+})();
+
 // A console chip that runs off the edge of the row is hidden until you scroll to it, so no name is ever cut in half.
 // Where to scroll the console row so the chosen console is fully in view with no gap after the pinned "All":
 // it scrolls only when it has to, and then in whole chips, so the first console always sits right beside All.

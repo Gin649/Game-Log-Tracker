@@ -4,6 +4,9 @@ Notable changes to Game Log Tracker, newest first.
 
 ## v2.1.4.2
 
+### Changed
+- The five tabs always fit on one row. On a small screen like the Thor's bottom one, or with a larger text size, their text gets just small enough to fit; when they already fit, they're left as they are.
+
 ### Added
 - ROM Hacks can now open patches packed in 7z and rar files, as well as zips (many N64 hacks come as 7z). A ROM kept in a 7z or rar can be patched too. The unpacker is only downloaded (about 0.5 MB) the first time you open a 7z or rar, so the app itself stays the same size.
 
