@@ -14,8 +14,9 @@ function fetchWithTimeout(url, ms){
 // them backs off and retries instead of trying every other route. Requests the person is waiting on
 // (opening a game, the dashboard) always go straight out.
 const RA_FG_PARALLEL = 4;
-const RA_BG_PARALLEL = 5;
-const RA_BG_GAP_MS = 120;
+// kept low: a whole library at once was enough to run into RetroAchievements' limit
+const RA_BG_PARALLEL = 2;
+const RA_BG_GAP_MS = 400;
 let raFgActive = 0;
 let raBgActive = 0;
 let raLastBgStart = 0;
@@ -264,6 +265,13 @@ function findLibraryGame(gameId){
   return libraryData.find(g => g.GameID === gameId) || null;
 }
 
+// played in the last day, going by the library's last played date
+function playedLately(gameId){
+  const g = findLibraryGame(gameId);
+  const played = g && g.lastPlayed ? Date.parse(g.lastPlayed) : NaN;
+  return !isNaN(played) && Date.now() - played < 24 * 60 * 60 * 1000;
+}
+
 // A game nobody has touched for a few days can't gain playtime, so its cached data
 // is kept longer. New unlocks still show up through awardedCountChanged().
 function cachedDataTtl(gameId){
@@ -390,6 +398,8 @@ async function saveSnap(gameId, existing, slots, hours){
 
 async function getEstimatedHours(gameId, force, background){
   if(!force && estHoursCache[gameId] !== undefined) return estHoursCache[gameId];
+  // games added by hand that aren't on RetroAchievements have negative IDs, so there's nothing to ask it
+  if(!(Number(gameId) > 0)) return (estHoursCache[gameId] = estHoursCache[gameId] || { hours: null, beaten: false, real: false });
 
   const localGame = findLibraryGame(gameId);
   const officialAward = !!(localGame && localGame.HighestAwardKind);
@@ -410,11 +420,9 @@ async function getEstimatedHours(gameId, force, background){
     const r = await window.storage.get(cacheKey, false);
     if(r && r.value){
       const parsed = JSON.parse(r.value);
-      // Only trust a cached *miss* (hours: null) for a much shorter window,
-      // RA may simply not have finished computing playtime for this game
-      // yet, and we don't want that temporary gap sticking around for the
-      // full 12h once RA does have it.
-      const ttl = parsed.hours == null ? 5 * 60 * 1000 : cachedDataTtl(gameId);
+      // A game with no playtime yet is only checked again soon if it was played lately (RA may still be
+      // working it out). Older ones with nothing to show keep the normal wait, or they were asked about on every load.
+      const ttl = parsed.hours == null && playedLately(gameId) ? 5 * 60 * 1000 : cachedDataTtl(gameId);
       // An estimate saved while the game counted as unbeaten (or the other way round) was worked out the other way.
       const sameMethod = !!parsed.real || (parsed.beaten === undefined ? !beaten : parsed.beaten === beaten);
       if(Date.now() - parsed.ts < ttl && !awardedCountChanged(parsed, gameId) && missingSlots.length === 0 && sameMethod){
@@ -471,7 +479,9 @@ async function getEstimatedHours(gameId, force, background){
     // which showed a playtime of zero.
     const known = estHoursCache[gameId];
     if(known && known.hours != null) return known;
-    hours = null;
+    // not saved, so a failed lookup (busy RetroAchievements) is tried again next time instead of being remembered as no playtime
+    estHoursCache[gameId] = { hours: null, beaten, real: false };
+    return estHoursCache[gameId];
   }
 
   estHoursCache[gameId] = { hours, beaten, real };
@@ -480,9 +490,9 @@ async function getEstimatedHours(gameId, force, background){
 }
 
 async function loadEstimatedHoursFor(games, onProgress, forceIds){
-  const CONCURRENCY = 5;
+  const CONCURRENCY = 2;
   const targets = games.filter(g =>
-    g && g.GameID != null &&
+    g && Number(g.GameID) > 0 &&
     (estHoursCache[g.GameID] === undefined || (forceIds && forceIds.has(g.GameID)))
   );
   let idx = 0;
