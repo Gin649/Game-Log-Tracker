@@ -4,6 +4,9 @@ Notable changes to Game Log Tracker, newest first.
 
 ## v2.1.4.4
 
+### Changed
+- Reviews of the Game on Other Consoles starts closed and loads 5 consoles at a time with See more, so Game Details opens faster.
+
 ### Fixed
 - The "RetroAchievements is busy, retrying…" popup no longer appears. When RetroAchievements is busy, the app now waits and tries again quietly in the background.
 - Fewer RetroAchievements busy delays. Playtimes for your library are loaded more gently, and games are no longer looked up again on every load when nothing has changed. A lookup that fails while RetroAchievements is busy no longer wipes a game's saved playtime, and games added by hand that aren't on RetroAchievements are no longer sent to it.
