@@ -6,7 +6,7 @@
 const NP_ACTIVE_MS = 5 * 60 * 1000;   // rich presence newer than this means you're playing now
 const NP_ASK_PLAYING = 60 * 1000;     // asked once a minute while you play
 const NP_ASK_IDLE = 5 * 60 * 1000;    // and every 5 minutes otherwise, while the app is on screen
-const NP_LIVE_MS = 10 * 1000;         // new unlocks are looked for every 10 seconds while you play
+const NP_LIVE_MS = 15 * 1000;         // new unlocks are looked for every 15 seconds while you play
 
 const nowPlaying = (function(){
   let summary = null;   // { id, title, console, rp, at }
@@ -112,7 +112,7 @@ const nowPlaying = (function(){
 })();
 
 // Asked when the app opens and whenever it comes back on screen. While you're playing, new unlocks are looked for
-// every 10 seconds; nothing runs while the app is hidden.
+// every 15 seconds; nothing runs while the app is hidden.
 setTimeout(() => nowPlaying.tick(true), 2500);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) nowPlaying.tick(true); });
 setInterval(() => {
