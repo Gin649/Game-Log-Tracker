@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.4
+
+### Fixed
+- The "RetroAchievements is busy, retrying…" popup no longer appears. When RetroAchievements is busy, the app now waits and tries again quietly in the background.
+
 ## v2.1.4.3
 
 ### Changed
