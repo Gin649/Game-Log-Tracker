@@ -1,4 +1,4 @@
-// Tells Android users about the Android app (Game Log Tracker DS Launcher).
+// Tells Android users about the Android app (Game Log Tracker for Android).
 // The pop-up shows once, on Android browsers only. Whatever the user picks is remembered.
 // The About link shows everywhere except inside the Android app itself.
 //
