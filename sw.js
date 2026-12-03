@@ -4,7 +4,7 @@
 // keeps serving its own files, so old and new code never mix.
 
 const CACHE_PREFIX = 'gl-tracker-';
-const CACHE_NAME = CACHE_PREFIX + 'v195';
+const CACHE_NAME = CACHE_PREFIX + 'v196';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -51,6 +51,7 @@ const ASSETS_TO_CACHE = [
   './js/gamepad.js',
   './js/gamepad-browser.js',
   './js/startup.js',
+  './js/motion.js',
   './js/rom-patcher.js',
   './js/guides.js',
   './js/ra-guides.js',

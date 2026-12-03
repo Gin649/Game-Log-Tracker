@@ -2,6 +2,21 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.5
+
+Brought over from the Android app (v1.3.2 to v1.3.6).
+
+### Changed
+- Smoother screens: tabs and lists slide in from the side you moved to, a game's profile zooms in as the page behind it zooms away (and back out when you close it), other windows fade in and out, and the page glides instead of jumping as you move with the controller. Turn it off with Display Options, Motion, Reduced. If your device is set to reduce motion, it starts off.
+- The console bar has L and R at its ends, showing the shoulder buttons that change console. They light up when pressed, and you can tap them too.
+
+### Fixed
+- A game's profile opened with the controller now starts at the top, with the cover in view, instead of scrolled down to the first button.
+- ROM Hacks no longer gets stuck on "Unpacking…" with 7z and rar patches on some devices. If a patch can't be unpacked, it now says so and offers the patch file to download.
+
+### Not brought over
+- Save Manager, melonDS and ARMSX2 Nightly, Close emulators after a game and Safe mode: they need the Android app's access to emulators and save files. Help isn't in the web app.
+
 ## v2.1.4.4
 
 ### Changed

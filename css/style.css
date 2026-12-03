@@ -1404,7 +1404,7 @@
 /* Game view row: the label sits above two roomy buttons so "List View" / "Tile View" never wrap or overlap */
 .textsize-row.view-row{flex-wrap:wrap;}
 .textsize-row.view-row .display-note{flex-basis:100%;}
-.textsize-btn.view-btn,.textsize-btn.bar-btn{width:auto;min-width:0;padding:0 12px;white-space:nowrap;flex:1 1 0;}
+.textsize-btn.view-btn,.textsize-btn.bar-btn,.textsize-btn.motion-btn{width:auto;min-width:0;padding:0 12px;white-space:nowrap;flex:1 1 0;}
 
 /* Static heading: the tabs, console chips and each tab's title and search bar stay put; only what is below scrolls. */
 .tabs,.chip-row.visible,.panel-head{position:sticky;background:var(--bg);}
@@ -1509,6 +1509,9 @@ body.pad-mode .chip.pad-focus:not([data-sys="All"]){position:relative;z-index:4;
 .chip-row.blades .chip.near.far{flex:0 1 2.6rem;height:1.875rem;font-size:0.625rem;color:var(--muted);background:var(--panel);}
 .chip-row.blades .chip.sliver{flex:1 1 0;min-width:3px;max-width:14px;background:var(--border);}
 .chip-row.blades .chip.first{border-color:var(--gold);}
+/* L and R at the ends of the console row, like the shoulder buttons that change console */
+.chip-row.blades .blade-key{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:1.5rem;height:1.25rem;padding:0 4px;margin:0 3px;border:1.5px solid var(--muted);border-radius:5px;color:var(--muted);font-family:var(--font-mono);font-size:0.6875rem;font-weight:700;line-height:1;cursor:pointer;opacity:0.85;transition:color .15s,border-color .15s,background-color .15s;}
+.chip-row.blades .blade-key.lit,.chip-row.blades .blade-key:active{color:var(--on-gold);border-color:var(--gold);background:var(--gold);opacity:1;}
 
 /* Roomier tabs, so the controller's square around a heading sits clear of the words. */
 .tab-btn{padding:10px 14px;margin-right:6px;}
@@ -1572,3 +1575,25 @@ html.pad-kb-on body{padding-bottom:52vh;}
 .pkb-help .hk{display:inline-block;height:auto;min-width:0;line-height:1.5;font-family:var(--font-mono);font-size:0.62rem;font-weight:700;color:var(--text);border:1px solid var(--border);
   border-radius:9px;padding:0 5px;margin:0 2px 0 8px;}
 .pkb-help .hk + .hk{margin-left:0;}
+
+/* Screen motion (motion.js). Opacity and transform only, so moving never lays out or repaints the page. */
+@keyframes mo-in{from{opacity:0;}to{opacity:1;}}
+@keyframes mo-in-r{from{opacity:0;transform:translate3d(22px,0,0);}to{opacity:1;transform:none;}}
+@keyframes mo-in-l{from{opacity:0;transform:translate3d(-22px,0,0);}to{opacity:1;transform:none;}}
+@keyframes mo-rise{from{opacity:0;transform:translate3d(0,16px,0) scale(.985);}to{opacity:1;transform:none;}}
+@keyframes mo-out{from{opacity:1;}to{opacity:0;}}
+.mo-in{animation:mo-in .2s ease-out;}
+.mo-in-r{animation:mo-in-r .24s cubic-bezier(.2,.7,.2,1);}
+.mo-in-l{animation:mo-in-l .24s cubic-bezier(.2,.7,.2,1);}
+.modal-backdrop.mo-open{animation:mo-in .18s ease-out;}
+.modal-backdrop.mo-open > *{animation:mo-rise .28s cubic-bezier(.2,.7,.2,1);}
+.modal-backdrop.mo-closing{display:block;pointer-events:none;animation:mo-out .16s ease-in forwards;}
+@keyframes mo-zoom-in{from{opacity:0;transform:scale(.94);}to{opacity:1;transform:none;}}
+@keyframes mo-zoom-out{from{opacity:1;transform:none;}to{opacity:0;transform:scale(.94);}}
+.modal-backdrop.mo-zoom.mo-open{animation:mo-in .3s ease-out;}
+.modal-backdrop.mo-zoom.mo-open > *{animation:mo-zoom-in .3s cubic-bezier(.2,.7,.2,1);}
+.modal-backdrop.mo-zoom.mo-closing{animation:mo-out .24s ease-in forwards;}
+.modal-backdrop.mo-zoom.mo-closing > *{animation:mo-zoom-out .24s ease-in forwards;}
+html.reduce-motion .mo-in,html.reduce-motion .mo-in-r,html.reduce-motion .mo-in-l,
+html.reduce-motion .modal-backdrop.mo-open,html.reduce-motion .modal-backdrop.mo-open > *,html.reduce-motion .modal-backdrop.mo-closing > *{animation:none;}
+html.reduce-motion .modal-backdrop.mo-closing{display:none;}

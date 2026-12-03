@@ -112,13 +112,16 @@
     }
     return window;
   }
-  function scrollBy(sc, dy){
+  // Glide instead of jump when the highlight moves the page (Display Options, Motion, Reduced keeps the jumps)
+  const glide = () => !(window.Motion && window.Motion.reduced());
+  function scrollBy(sc, dy, smooth){
     if(!sc) return;
     if(sc === TOP_MENU){
       try{ if(nativePad) nativePad.scrollTopMenu(dy); }catch(e){ /* not in the app */ }
       return;
     }
-    if(sc === window) window.scrollBy(0, dy); else sc.scrollTop += dy;
+    const behavior = smooth && glide() ? 'smooth' : 'auto';
+    if(sc === window) window.scrollBy({ top: dy, behavior }); else sc.scrollBy({ top: dy, behavior });
   }
 
   function candidates(root){
@@ -130,6 +133,7 @@
       if(el.disabled || el.getAttribute('aria-disabled') === 'true') return;
       if(el.getAttribute('tabindex') === '-1') return;
       if(el.tagName === 'INPUT' && /^(hidden|file)$/.test(el.type)) return;
+      if(el.closest('.mo-closing')) return; // a window fading away as it closes (motion.js)
       if(el.matches('.tile-remove')) return; // a tile's ✕ is for touch only
       if(el.matches('.ag-result .ag-checkbox')) return; // a search result's tick box: B on the row ticks it
       const r = el.getBoundingClientRect();
@@ -167,20 +171,29 @@
     return null;
   }
 
-  function setFocus(el){
+  // opts.smooth: the page glides to the highlight (a D-pad move). opts.noScroll: the page isn't moved at all.
+  function setFocus(el, opts){
     if(focusEl && focusEl !== el) focusEl.classList.remove('pad-focus');
     focusEl = el;
     if(!el){ focusSig = null; return; }
     focusSig = signature(el);
     el.classList.add('pad-focus');
     memory.set(getRoot(), el);
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    // Something taller than the room under the pinned heading (a big game tile) can be left with its top under the
-    // search bar: line its top up just below the heading instead.
-    if(!el.closest(PINNED) && !el.closest('.modal-backdrop, .fs-panel, #dropdown-menu') && el.closest('.tab-panel')){
-      const under = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stk-all')) || 0;
-      const top = el.getBoundingClientRect().top;
-      if(under && top < under) window.scrollBy(0, top - under - 8);
+    const o = opts || {};
+    if(!o.noScroll){
+      // Something taller than the room under the pinned heading (a big game tile) can be left with its top under the
+      // search bar: line its top up just below the heading instead.
+      const inPage = !el.closest(PINNED) && !el.closest('.modal-backdrop, .fs-panel, #dropdown-menu') && el.closest('.tab-panel');
+      const under = inPage ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stk-all')) || 0) : 0;
+      if(o.smooth && glide()){
+        // the page can't be measured mid-glide, so the room under the heading is given as the margin to keep
+        if(under) el.style.scrollMarginTop = Math.max(110, under + 8) + 'px';
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      }else{
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const top = el.getBoundingClientRect().top;
+        if(under && top < under) window.scrollBy(0, top - under - 8);
+      }
     }
   }
 
@@ -222,7 +235,14 @@
       if(saved && list.some(i => i.el === saved)) el = saved;
     }
     if(!el) el = initialFocus(list);
-    setFocus(el);
+    // A game's profile that has just opened starts at its top, cover and all, instead of scrolling down to the
+    // first button the highlight lands on.
+    const fresh = profileOpen && root.id === 'modal-backdrop' && Date.now() - profileSeenAt < 1500;
+    setFocus(el, fresh ? { noScroll: true } : undefined);
+    if(fresh){
+      const bd = $('#modal-backdrop');
+      if(bd) bd.scrollTop = 0;
+    }
     return el;
   }
 
@@ -393,8 +413,8 @@
         next = document.querySelector('.tab-btn.active') || next;
       }
     }
-    if(next) setFocus(next);
-    else if(dir === 'up' || dir === 'down') scrollBy(getScroller(), dir === 'down' ? STEP_SCROLL : -STEP_SCROLL);
+    if(next) setFocus(next, { smooth: true });
+    else if(dir === 'up' || dir === 'down') scrollBy(getScroller(), dir === 'down' ? STEP_SCROLL : -STEP_SCROLL, true);
   }
 
   // Puts the highlight on the first game of the tab that is showing: the first recently played
@@ -552,6 +572,9 @@
     chips[next].click(); // redraws the row, so look the active chip up again afterwards
     const active = row.querySelector('.chip.active');
     if(active) revealChip(row, active);
+    // light up the L or R at the end of the row for a moment, so it's clear which button did it
+    const key = row.querySelector(`.blade-key[data-step="${delta < 0 ? -1 : 1}"]`);
+    if(key){ key.classList.add('lit'); setTimeout(() => key.classList.remove('lit'), 220); }
     if(keepFocus && active) setFocus(active);
     else focusFirstGame();
   }

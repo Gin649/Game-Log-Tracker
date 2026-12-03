@@ -915,10 +915,18 @@
     return libarchivePromise;
   }
 
+  // Gives up with an error instead of waiting forever when the unpacker doesn't answer (it runs in a background
+  // worker, which some devices have refused to start).
+  function withTimeout(promise, ms, what){
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(what)), ms); })])
+      .finally(() => clearTimeout(timer));
+  }
+
   // Unpacks a 7z or rar and gives back every file in it as { name, data }, name being the path inside.
   async function readOtherArchive(bytes){
-    const Archive = await loadLibarchive();
-    const archive = await Archive.open(new File([bytes], 'archive'));
+    const Archive = await withTimeout(loadLibarchive(), 20000, 'the unpacker could not be loaded on this device');
+    const archive = await withTimeout(Archive.open(new File([bytes], 'archive')), 30000, 'the unpacker did not answer');
     try{
       if(await archive.hasEncryptedData()) throw new Error('it is password-protected');
       const list = await archive.getFilesArray();
@@ -927,7 +935,7 @@
         const f = item.file;
         if(!f || typeof f.extract !== 'function') continue;
         const name = (item.path || '') + (f.name || '');
-        const file = await f.extract();
+        const file = await withTimeout(f.extract(), 60000, 'unpacking took too long');
         out.push({ name, data: new Uint8Array(await file.arrayBuffer()) });
       }
       return out;
