@@ -511,7 +511,16 @@ function upgradeBoxArt(card, gameId, title, consoleName){
   getBoxPick(gameId).then(url => {
     if(!url) return null;
     const art = card.querySelector('.modal-art');
-    if(art && card.dataset.gameId === String(gameId)) art.src = url;
+    if(!art || card.dataset.gameId !== String(gameId)) return url;
+    // A cover picked in the Android app from that device's own files (its ES-DE media, say) comes along in a backup
+    // but can't be shown here. Then the usual cover is used instead, and the choice is kept for that device.
+    art.addEventListener('error', function fallBack(){
+      art.removeEventListener('error', fallBack);
+      if(card.dataset.gameId !== String(gameId) || art.getAttribute('src') !== url) return;
+      art.src = card.dataset.boxOriginal || '';
+      autoBoxArt(card, gameId, title, consoleName);
+    });
+    art.src = url;
     return url;
   }).catch(() => null).then(picked => {
     if(picked) return;

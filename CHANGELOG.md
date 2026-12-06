@@ -2,6 +2,23 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.6
+
+Brought over from the Android app (v1.3.7).
+
+### Added
+- Manuals for many more games. When Games Database has no manual, ScreenScraper is checked too, which adds systems like the Game Boy Advance. Look for Alternative Manual also lists ScreenScraper's copies of the manual for other regions, and they're saved with the region in their name.
+- Games Database manuals for Wii, Wii U, WonderSwan and WonderSwan Color, Neo Geo AES, DOS, Acorn Archimedes, BBC Micro and Electron, Casio Loopy, Commodore CDTV and Plus/4, Interton VC 4000 and Magnavox Odyssey.
+
+### Changed
+- If a manual found on Games Database won't download, ScreenScraper's copy is tried before showing an error.
+
+### Fixed
+- A box art you chose in the Android app from that device's own files (like ES-DE media on the Thor) no longer shows a broken picture here after importing a backup. The usual cover is shown instead, and your choice is kept for the device it came from.
+
+### Not brought over
+- Save Manager's new emulators, the ROM check for discs, Neo Geo ROM folders, manuals from ES-DE media or found by your ROM's file name, emulator setups updated without an app update, the updated Help and the Close App fix: they need the Android app's access to ROMs, emulators and files, or are for parts the web app doesn't have. The manual fixes that live in the Workers (retrying a failed Games Database answer instead of reusing it for a day, more time for big manuals) are already live for the web app too.
+
 ## v2.1.4.5
 
 Brought over from the Android app (v1.3.2 to v1.3.6).
