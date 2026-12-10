@@ -1282,6 +1282,9 @@
     background:var(--bg-alt);padding:11px 12px;display:flex;flex-direction:column;gap:2px;
     color:var(--text);text-decoration:none;font-size:0.8125rem;font-weight:700;
   }
+  /* "Move to the Android app" (Android browsers only): a button that looks like the links around it */
+  .about-move{width:100%;text-align:left;cursor:pointer;font-family:inherit;border:none;color:var(--gold);}
+  .about-move-status{font-size:0.75rem;line-height:1.5;color:var(--text);margin:10px 0 0;padding:10px 12px;border:1px solid var(--gold);border-radius:6px;}
   .about-link span{font-size:0.7rem;font-weight:400;color:var(--teal);word-break:break-all;}
   .about-credits{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);}
   .about-credits-title{font-size:0.75rem;font-weight:700;color:var(--gold);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;}
