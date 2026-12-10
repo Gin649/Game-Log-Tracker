@@ -4,10 +4,10 @@
 // (RetroAchievements normally blocks direct browser requests, so trying it first only wasted a
 // round trip on every call.)
 const WORKER_TIMEOUT_MS = 12000; // a hung Worker must fall through to the proxies, not stall the load
-function fetchWithTimeout(url, ms){
+function fetchWithTimeout(url, ms, opts){
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
-  return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  return fetch(url, { ...(opts || {}), signal: ctrl.signal }).finally(() => clearTimeout(timer));
 }
 // RetroAchievements rate-limits per key (HTTP 429). Background bulk loads (playtimes for the whole library)
 // go through a small gate and step aside whenever something the person is waiting on is running; a 429 on
@@ -81,6 +81,9 @@ function raOnce(key, run){
 async function raFetchOnce(endpoint, params, background){
   const qs = new URLSearchParams({ u: creds.username, ...params, y: creds.apiKey }); // params.u lets Social look up another user
   const targetUrl = `https://retroachievements.org/API/${endpoint}?${qs.toString()}`;
+  // Our Worker gets the key as the body of a POST instead, so it never shows up in the Worker's logs.
+  // A plain-text POST doesn't need a CORS check first, so this costs no extra round trip.
+  const workerQs = new URLSearchParams({ u: creds.username, ...params });
 
   async function validate(label, res){
     if(res.status === 401 || res.status === 403){
@@ -141,7 +144,8 @@ async function raFetchOnce(endpoint, params, background){
   // request quota is exhausted), so the public proxies stay as a genuine
   // safety net rather than being replaced outright.
   try{
-    return await attempt('worker', () => fetchWithTimeout(`https://ra-proxy.gin649.workers.dev/${endpoint}?${qs.toString()}`, WORKER_TIMEOUT_MS));
+    return await attempt('worker', () => fetchWithTimeout(`https://ra-proxy.gin649.workers.dev/${endpoint}?${workerQs.toString()}`, WORKER_TIMEOUT_MS,
+      { method: 'POST', body: creds.apiKey, headers: { 'Content-Type': 'text/plain' } }));
   }catch(workerErr){
     if(workerErr.authFailure) throw workerErr;
     // Rate limited: the proxies would only use up the same key's limit faster, so wait and retry instead (raFetch).
