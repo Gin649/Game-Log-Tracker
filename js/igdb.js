@@ -27,7 +27,19 @@ function igdbNameVariants(title){
   const owner = IGDB_OWNER_PREFIXES.find(p => clean.toLowerCase().startsWith(p.toLowerCase() + ' '));
   if(owner) out.push(clean.slice(owner.length).trim());
   else out.push("Disney's " + clean);
+  const sub = titleSubtitle(clean);
+  if(sub) out.push(sub);
   return out;
+}
+
+// The part after a colon when it is long enough to name the game on its own (three words or more), else ''.
+// RetroAchievements has "999: Nine Hours, Nine Persons, Nine Doors" where review sites and files have
+// "Nine Hours, Nine Persons, Nine Doors".
+function titleSubtitle(title){
+  const parts = String(title || '').split(/\s*[:\u2013\u2014]\s*|\s+-\s+/);
+  if(parts.length < 2) return '';
+  const sub = parts.slice(1).join(' ').trim();
+  return sub.split(/\s+/).filter(Boolean).length >= 3 ? sub : '';
 }
 
 // A score with fewer votes than this is left out, so a handful of people can't swing it.
@@ -50,14 +62,19 @@ async function igdbRatingSources(title, consoleName){
 }
 
 // ScreenScraper's rating, through the Worker (which turns it into a score out of 100).
-async function screenscraperRatingSources(title, consoleName){
+async function screenscraperRatingSources(title, consoleName, triedSub){
   if(!consoleName) return [];
-  const res = await fetchWithTimeout(`${IGDB_WORKER}/ss/info?title=${encodeURIComponent(cleanTitle(title))}&system=${encodeURIComponent(consoleName)}`, 15000);
+  const clean = cleanTitle(title);
+  const res = await fetchWithTimeout(`${IGDB_WORKER}/ss/info?title=${encodeURIComponent(clean)}&system=${encodeURIComponent(consoleName)}`, 15000);
   if(res.status === 503 || res.status === 404) return [];
   if(!res.ok) throw new Error(`ScreenScraper: HTTP ${res.status}`);
   const j = await res.json();
   const note = j && j.found ? Number(j.rating) : null;
-  if(!(note > 0 && note <= 100)) return [];
+  if(!(note > 0 && note <= 100)){
+    // "999: Nine Hours, Nine Persons, Nine Doors" is listed under the part after the colon
+    const sub = triedSub ? '' : titleSubtitle(clean);
+    return sub ? screenscraperRatingSources(sub, consoleName, true) : [];
+  }
   return [{ label: 'ScreenScraper', score: Math.round(note), votes: null }];
 }
 

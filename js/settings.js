@@ -12,11 +12,42 @@ function closeDataModal(){
 
 // About
 // Bump this every release, together with CACHE_NAME in sw.js.
-const APP_VERSION = '2.1.4.4';
+const APP_VERSION = '2.1.4.7';
 function openAboutModal(){
   $('#about-version').textContent = APP_VERSION;
   $('#about-backdrop').classList.add('open');
 }
+// After an update, the menu shows a small "What's new in vX" link (no pop-up). It opens the changelog at that
+// version and goes away once tapped, or a week after the update if it's never tapped.
+const CHANGELOG_URL = 'https://github.com/Gin649/Game-Log-Tracker/blob/main/CHANGELOG.md';
+const WHATSNEW_DAYS = 7;
+function setupWhatsNew(){
+  const btn = $('#btn-whatsnew');
+  const ver = APP_VERSION;
+  if(!btn || !ver) return;
+  let seen = null;
+  try{ seen = JSON.parse(localStorage.getItem('glt-whatsnew') || 'null'); }catch(e){}
+  if(!seen){
+    // first visit ever: nothing is new to this person, so just remember the version
+    try{ localStorage.setItem('glt-whatsnew', JSON.stringify({ ver, since: Date.now(), done: true })); }catch(e){}
+    return;
+  }
+  if(seen.ver !== ver){
+    seen = { ver, since: Date.now(), done: false };
+    try{ localStorage.setItem('glt-whatsnew', JSON.stringify(seen)); }catch(e){}
+  }
+  if(seen.done || Date.now() - (seen.since || 0) > WHATSNEW_DAYS * 86400000) return;
+  btn.textContent = "What's new in v" + ver + ' ↗';
+  btn.style.display = '';
+  btn.addEventListener('click', () => {
+    seen.done = true;
+    try{ localStorage.setItem('glt-whatsnew', JSON.stringify(seen)); }catch(e){}
+    btn.style.display = 'none';
+    // GitHub makes "## v2.1.4.7" into the anchor #v2147
+    window.open(CHANGELOG_URL + '#v' + ver.replace(/[^0-9a-z]/gi, '').toLowerCase(), '_blank', 'noopener');
+  });
+}
+setupWhatsNew();
 function closeAboutModal(){
   $('#about-backdrop').classList.remove('open');
 }

@@ -59,6 +59,7 @@ async function buildLibraryFromProgress(results){
 }
 
 function renderLibraryViews(){
+  if(typeof staleViews !== 'undefined') staleViews.clear(); // everything is drawn below
   try{ renderSystemChips(); }
   catch(e){ console.error('renderSystemChips failed:', e); }
 

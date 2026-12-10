@@ -12,6 +12,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     panel.classList.add('active');
     activeTab = tabName;
     $('#system-chips').classList.toggle('visible', tabName === 'library' || tabName === 'year' || tabName === 'backlog');
+    if(typeof renderStaleView === 'function') renderStaleView(tabName); // a console change while this tab was hidden
 
     try{ renderSystemChips(); }
     catch(e){ console.error('renderSystemChips failed:', e); }

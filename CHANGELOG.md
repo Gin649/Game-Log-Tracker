@@ -2,6 +2,25 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.7
+
+Brought over from the Android app (v1.3.8 to v1.4.1).
+
+### Added
+- Move to the Android app: in About, on Android phones and tablets. One tap saves your data to Downloads (without your RetroAchievements Web API key) and downloads the Android app. Once the app is installed and set up, Last Played offers to bring your data over.
+- Arrange Consoles: hold a console on the console bar to open a full-screen list, drag a console up or down by its handle, and tap the pencil to rename it. With a controller, hold the confirm button on a console to open it, press it again to pick a console up, move it with Up and Down, and put it down with the confirm button. Y renames. Library and Backlog share one order. This replaces the small row of tabs that was hard to drag.
+- After an update, the menu has a "What's new" link for a week (until you tap it) that opens the changelog. About has a What's new link too.
+
+### Changed
+- PC games are under one PC console on the console bar, whether they were added as PC, PC (Microsoft Windows), Windows or DOS. Each game keeps its own platform for its art and details.
+- Review scores are found for more games whose names have a part before a colon, like 999: Nine Hours, Nine Persons, Nine Doors.
+- Changing console, and drawing the Library and Beaten lists, is much quicker with a big library.
+- The text box the controller is on has a clear gold outline.
+- On the GotM tab, L1 and R1 switch to the previous and next club.
+
+### Not brought over
+- Android ports and the Ports tab, Get from PC, the new Launcher Settings, crash reports and the other changes for emulators, ROMs and the device: they need the Android app.
+
 ## v2.1.4.6
 
 Brought over from the Android app (v1.3.7).

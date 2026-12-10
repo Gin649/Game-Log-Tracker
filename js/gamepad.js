@@ -561,6 +561,18 @@
   // Library, Beaten by Year and Backlog share a row of console filters; step through it.
   function switchSystem(delta, keepFocus){
     if(menuOpen() || topOverlay()) return;
+    // GotM tab: L1 / R1 go to the previous / next club, wrapping around at either end
+    const gotm = document.querySelector('#tab-gotm.active .club-tabs');
+    if(gotm){
+      const clubs = Array.from(gotm.querySelectorAll('.club-tab'));
+      if(clubs.length < 2) return;
+      const at = Math.max(0, clubs.findIndex(c => c.classList.contains('on')));
+      const id = clubs[(at + delta + clubs.length) % clubs.length].dataset.club;
+      clubs[(at + delta + clubs.length) % clubs.length].click(); // redraws the tabs, so look the new one up again
+      const now = document.querySelector('#tab-gotm.active .club-tab[data-club="' + CSS.escape(id || '') + '"]');
+      if(now) setFocus(now);
+      return;
+    }
     const row = $('#system-chips');
     if(!row || !row.classList.contains('visible')) return;
     if(row.classList.contains('editing')) return; // reorder mode has no active console
@@ -584,6 +596,7 @@
     if(!padMode){ padMode = true; document.body.classList.add('pad-mode'); }
     const confirmKey = swapAB ? 'b' : 'a';
     if(window.PadKeyboard && window.PadKeyboard.key(name, confirmKey)) return; // the controller keyboard is open
+    if(!menuOpen() && window.ArrangeConsoles && window.ArrangeConsoles.key(name, confirmKey)) return; // Arrange Consoles (views.js)
     if(DIRS.includes(name)){
       if(!wasShowing) ensureFocus(); // first press just shows where the highlight is
       else move(name);

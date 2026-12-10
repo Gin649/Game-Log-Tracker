@@ -130,6 +130,8 @@
     cursor:pointer;
   }
   .dropdown-item:hover{background:var(--bg-alt);}
+  /* The "What's new" link after an update: gold so it stands out without getting in the way */
+  .dropdown-item.whatsnew-item{color:var(--gold);}
   .dropdown-item + .dropdown-item{border-top:1px solid var(--border);}
   .dropdown-heading{
     display:flex;justify-content:space-between;align-items:center;
@@ -196,6 +198,11 @@
     outline:3px solid var(--text);outline-offset:3px;box-shadow:0 0 0 8px rgba(var(--gold-rgb),0.45);transform:scale(1.02);}
   body.pad-mode .pad-focus.display-switch,
   body.pad-mode .pad-focus.chip{outline-offset:2px;}
+  /* Text boxes: a ring outside the box and a lighter fill, so the one the controller is on stands out */
+  body.pad-mode input.pad-focus:not([type=checkbox]):not([type=radio]):not([type=range]),
+  body.pad-mode textarea.pad-focus,body.pad-mode select.pad-focus{
+    outline:3px solid var(--gold);outline-offset:2px;border-color:var(--gold);
+    box-shadow:0 0 0 7px rgba(var(--gold-rgb),0.3);background-color:rgba(255,255,255,0.08);}
   /* The menu, table headers and section headings clip anything drawn outside them, which cut the glow
      off, so there it stays inside the element. */
   body.pad-mode .dropdown-item.pad-focus,
@@ -1600,3 +1607,25 @@ html.pad-kb-on body{padding-bottom:52vh;}
 html.reduce-motion .mo-in,html.reduce-motion .mo-in-r,html.reduce-motion .mo-in-l,
 html.reduce-motion .modal-backdrop.mo-open,html.reduce-motion .modal-backdrop.mo-open > *,html.reduce-motion .modal-backdrop.mo-closing > *{animation:none;}
 html.reduce-motion .modal-backdrop.mo-closing{display:none;}
+
+/* Arrange Consoles: full-screen list for putting the console bar in order (views.js) */
+.app-pop.arrange-pop{padding:0;align-items:stretch;justify-content:stretch;background:var(--bg);}
+.arrange-card{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 12px 8px;box-sizing:border-box;}
+.arrange-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.arrange-title{color:var(--gold);font-weight:700;font-size:1.1rem;}
+.arrange-done{width:auto;padding:8px 22px;margin:0;}
+.arrange-list{position:relative;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;touch-action:pan-y;}
+.arrange-row{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 6px 0 4px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:1.05rem;color:var(--text);user-select:none;-webkit-user-select:none;transition:background .15s,border-color .15s;}
+.arrange-grip{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);touch-action:none;cursor:grab;}
+.arrange-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.arrange-where{margin-left:8px;font-size:0.75rem;color:var(--muted);}
+.arrange-rename{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--muted);padding:0;}
+.arrange-row.dragging,.arrange-row.carried{z-index:2;background:var(--panel-2);border-color:var(--teal);box-shadow:0 6px 18px rgba(0,0,0,.45);}
+.arrange-row.dragging{transition:none;}
+.arrange-row.dragging .arrange-grip,.arrange-row.carried .arrange-grip{color:var(--teal);}
+.arrange-legend{font-size:0.8rem;color:var(--muted);text-align:center;padding-top:6px;border-top:1px solid var(--border);}
+.arrange-legend b{color:var(--text);}
+.arrange-legend .arrange-pad{display:none;}
+body.pad-mode .arrange-legend .arrange-pad{display:inline;}
+body.pad-mode .arrange-legend .arrange-touch{display:none;}
+
