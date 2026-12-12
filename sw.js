@@ -4,12 +4,30 @@
 // keeps serving its own files, so old and new code never mix.
 
 const CACHE_PREFIX = 'gl-tracker-';
-const CACHE_NAME = CACHE_PREFIX + 'v201';
+const CACHE_NAME = CACHE_PREFIX + 'v202';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
   './css/float.css',
+  './fonts/ComicNeue-700.woff',
+  './fonts/Exo2-400.woff',
+  './fonts/Exo2-600.woff',
+  './fonts/Exo2-700.woff',
+  './fonts/Inter-400.woff',
+  './fonts/Inter-500.woff',
+  './fonts/Inter-600.woff',
+  './fonts/Inter-700.woff',
+  './fonts/OpenSans-400.woff',
+  './fonts/OpenSans-600.woff',
+  './fonts/OpenSans-700.woff',
+  './fonts/PixelifySans-400.woff',
+  './fonts/PixelifySans-500.woff',
+  './fonts/PixelifySans-600.woff',
+  './fonts/PixelifySans-700.woff',
+  './fonts/RubikDistressed-400.woff',
+  './fonts/SpaceMono-400.woff',
+  './fonts/SpaceMono-700.woff',
   './js/bootstrap.js',
   './js/storage.js',
   './js/install.js',

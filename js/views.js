@@ -127,7 +127,7 @@ function renderRecentGames(games){
     const badge = award ? `<span class="pill pill-corner ${award.cls}">${award.label}</span>` : '';
     return `
         <div class="cart" data-game-id="${g.GameID}">
-          <div class="art-wrap"><img class="art" src="${imgUrl(g.ImageIcon)}" alt="${g.Title}">${badge}</div>
+          <div class="art-wrap"><img loading="lazy" decoding="async" class="art" src="${imgUrl(g.ImageIcon)}" alt="${g.Title}">${badge}</div>
           <div class="body">
             <p class="title">${g.Title}</p>
             <p class="console">${g.ConsoleName}</p>
@@ -176,7 +176,7 @@ function renderUnlocks(list){
     return `
       <div class="unlock">
         <div class="unlock-row">
-          <img src="${imgUrl('/Badge/' + a.BadgeName + '.png')}" alt="">
+          <img loading="lazy" decoding="async" src="${imgUrl('/Badge/' + a.BadgeName + '.png')}" alt="">
           <div class="info">
             <p class="t">${esc(a.Title)}</p>
             <p class="g">${esc(a.GameTitle)}</p>

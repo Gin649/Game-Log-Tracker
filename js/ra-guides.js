@@ -109,7 +109,7 @@
       const href = ragUrl(url);
       if(!/^https?:\/\//i.test(href)) return hold(ragEsc(alt));
       const badge = /media\.retroachievements\.org\/Badge\//i.test(href) ? ' class="ra-badge"' : '';
-      return hold(`<img src="${ragEsc(href)}" alt="${ragEsc(alt)}" loading="lazy" referrerpolicy="no-referrer"${badge}>`);
+      return hold(`<img src="${ragEsc(href)}" alt="${ragEsc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${badge}>`);
     });
     s = s.replace(RAG_LINK_RE, (m, text, url) => {
       const href = ragUrl(url);

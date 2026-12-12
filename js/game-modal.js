@@ -364,7 +364,7 @@ function renderCustomGameModal(gameId, local, card){
   setupCheatsUI(gameId, local.Title, card, local.ConsoleName);
   setupWalkthroughUI(gameId, local.Title, card, local.ConsoleName);
   setupLinkRaUI(gameId, local, card);
-  if(isCartridgeConsole(local.ConsoleName)) setupRomPatchUI(gameId, local.Title, card, local.ConsoleName);
+  if(isCartridgeConsole(local.ConsoleName)) openRomPatchUI(gameId, local.Title, card, local.ConsoleName);
 }
 
 // Lets the user search RetroAchievements for a real match to an existing
@@ -432,7 +432,7 @@ function setupLinkRaUI(gameId, local, card){
           const numAch = g.NumAchievements ?? g.numAchievements ?? 0;
           return `
               <div class="ag-result" data-game-id="${id}">
-                <img src="${imgUrl(icon)}" alt="">
+                <img loading="lazy" decoding="async" src="${imgUrl(icon)}" alt="">
                 <span class="t">${esc(title)}</span>
                 <span class="n">${numAch} ach.</span>
               </div>
@@ -691,7 +691,7 @@ async function openGameModal(gameId, opts){
   setupGameGuideUI(gameId, title, card, ext.ConsoleID || (local && local.ConsoleID));
   setupCheatsUI(gameId, title, card, console_);
   setupWalkthroughUI(gameId, title, card, console_);
-  if(isCartridgeConsole(console_)) setupRomPatchUI(gameId, title, card, console_);
+  if(isCartridgeConsole(console_)) openRomPatchUI(gameId, title, card, console_);
   if(typeof setupGameSocial === 'function') setupGameSocial(card, gameId);
 
   const achBtn = card.querySelector('#modal-view-ach-btn');
@@ -995,3 +995,39 @@ document.addEventListener('keydown', (e) => {
   if(e.key === 'Escape' && window.glFsExit && window.glFsExit()) return; // a section full screen closes first
   if(e.key === 'Escape'){ closeGameModal(); closeAddGameModal(); closeRaConnectModal(); closeDataModal(); closeAboutModal(); closeSocialModal(); closeDropdownMenu(); }
 });
+
+// Deliberately a denylist, not an allowlist: an unlisted disc/computer
+// platform slipping through would wrongly show this button somewhere it
+// doesn't belong, but that's a much smaller problem than an unlisted
+// cartridge platform wrongly having the feature hidden from it entirely.
+function isCartridgeConsole(consoleName){
+  const denylist = [
+    'playstation', 'ps2', 'psp', 'vita', 'saturn', 'dreamcast', 'sega cd', 'mega cd',
+    'pc-fx', '3do', 'neo geo cd', 'pc engine cd', 'turbografx-cd', 'turbografx cd',
+    'jaguar cd', 'cd-i', 'wii', 'gamecube', 'xbox', 'dos', 'windows', 'arcade',
+    'pc-8000', 'pc-9800', 'msx', 'apple ii', 'commodore', 'colecovision', 'amiga',
+  ];
+  const n = String(consoleName || '').toLowerCase();
+  return !denylist.some(d => n.includes(d));
+}
+
+// The patcher itself (rom-patcher.js) is only read in when a profile that can use it is opened.
+// It is still kept for offline use with the rest of the app (sw.js).
+const lazyScripts = {};
+function loadScriptOnce(src){
+  if(!lazyScripts[src]){
+    lazyScripts[src] = new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = src;
+      tag.onload = () => resolve();
+      tag.onerror = () => { delete lazyScripts[src]; tag.remove(); reject(new Error('Could not load ' + src)); };
+      document.body.appendChild(tag);
+    });
+  }
+  return lazyScripts[src];
+}
+function openRomPatchUI(gameId, title, card, consoleName){
+  loadScriptOnce('js/rom-patcher.js')
+    .then(() => { if(card.isConnected) setupRomPatchUI(gameId, title, card, consoleName); })
+    .catch(() => {});
+}

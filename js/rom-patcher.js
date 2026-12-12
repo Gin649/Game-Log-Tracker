@@ -568,21 +568,6 @@
     return results;
   }
 
-  // Deliberately a denylist, not an allowlist: an unlisted disc/computer
-  // platform slipping through would wrongly show this button somewhere it
-  // doesn't belong, but that's a much smaller problem than an unlisted
-  // cartridge platform wrongly having the feature hidden from it entirely.
-  function isCartridgeConsole(consoleName){
-    const denylist = [
-      'playstation', 'ps2', 'psp', 'vita', 'saturn', 'dreamcast', 'sega cd', 'mega cd',
-      'pc-fx', '3do', 'neo geo cd', 'pc engine cd', 'turbografx-cd', 'turbografx cd',
-      'jaguar cd', 'cd-i', 'wii', 'gamecube', 'xbox', 'dos', 'windows', 'arcade',
-      'pc-8000', 'pc-9800', 'msx', 'apple ii', 'commodore', 'colecovision', 'amiga',
-    ];
-    const n = String(consoleName || '').toLowerCase();
-    return !denylist.some(d => n.includes(d));
-  }
-
   // More patch formats: PPF, APS (N64 and GBA), xdelta/VCDIFF
   // Based on the approach in JoeyOS's RomPatcher.kt (used with Joey's permission), with the
   // public specs as reference (RFC 3284 for VCDIFF). Every read is bounds-checked because a

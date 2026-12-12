@@ -2,6 +2,18 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.8
+
+Brought over from the Android app (v1.4.2).
+
+### Changed
+- The fonts are now part of the app instead of downloaded from Google each time, so it starts faster, and the installed app shows the right fonts even offline.
+- The ROM patcher loads the first time you open a game profile that can use it, so it doesn't slow down starting the app. It still works offline.
+- Achievement lists, Social, Add Game results, club cards and Recent unlocks load their pictures as you scroll, so long lists scroll more smoothly.
+
+### Not brought over
+- The quicker start from remembering your ROM list, and the new emulators (Azahar RF, Peanuts Native, Kenji-NX, Citron, Eden Duo, MAME4droid, Redream, Yaba Sanshiro 2): they need the Android app.
+
 ## v2.1.4.7
 
 Brought over from the Android app (v1.3.8 to v1.4.1).
