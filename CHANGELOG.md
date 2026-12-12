@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.4.9
+
+### Fixed
+- With a controller, pressing down from the last-played game at the top of Last Played moves to Recently played again, instead of scrolling the page.
+
 ## v2.1.4.8
 
 Brought over from the Android app (v1.4.2).
