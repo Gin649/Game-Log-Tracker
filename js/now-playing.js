@@ -47,6 +47,8 @@ const nowPlaying = (function(){
   function current(){
     let id = summary ? String(summary.id) : '';
     if(!id && typeof recentGamesData !== 'undefined' && recentGamesData.length) id = String(recentGamesData[0].GameID);
+    // a game taken off Recently played (views.js) isn't shown here either: the newest one still on the list is
+    if(id && Array.isArray(recentShownIds) && !recentShownIds.includes(id) && recentHiddenMap()[id]) id = recentShownIds[0] || '';
     if(!id) return null;
     const local = libraryData.find(g => String(g.GameID) === id) || recentGamesData.find(g => String(g.GameID) === id);
     const fromRa = summary && String(summary.id) === id;

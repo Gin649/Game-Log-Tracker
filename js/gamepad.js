@@ -68,7 +68,7 @@
   function topOverlay(){
     const zoom = $('#img-zoom-overlay');
     if(zoom.classList.contains('open')) return { type: 'zoom', el: zoom };
-    const rename = document.getElementById('chip-rename'); // the console tab rename pop-up (views.js)
+    const rename = document.getElementById('chip-rename') || document.getElementById('recent-hide-pop'); // small pop-ups (views.js)
     if(rename) return { type: 'pop', el: rename };
     const guide = $('#guide-reader-overlay');
     if(guide.classList.contains('open')) return { type: 'guide', el: guide };
@@ -463,7 +463,7 @@
     if(top){
       if(top.type === 'zoom'){ $('#img-zoom-close').click(); return true; }
       if(top.type === 'pop'){
-        const cancel = top.el.querySelector('#chip-rename-cancel');
+        const cancel = top.el.querySelector('#chip-rename-cancel, #recent-hide-no');
         if(cancel) cancel.click(); else top.el.remove();
         return true;
       }

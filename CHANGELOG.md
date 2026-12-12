@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.5.0
+
+### Added
+- Remove a game from Recently played, for one opened by mistake: hold its card (or hold the confirm button on it with a controller) and choose Remove. It stays off the list, and off the Last played card, until you play it again. Its progress and playtime stay, and nothing changes on RetroAchievements.
+
 ## v2.1.4.9
 
 ### Fixed
