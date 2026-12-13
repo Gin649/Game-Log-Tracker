@@ -88,7 +88,7 @@ function awardPill(kind){
   return `<span class="pill ${info.cls}">${info.label}</span>`;
 }
 
-// RetroAchievements' recent games plus the games with a play log (PS5, Xbox Series X|S, Switch 2) that were logged by hand, newest first.
+// RetroAchievements' recent games plus the games with a play log (PS4, PS5, Xbox One, Xbox Series X|S, Switch 2, PC) that were logged by hand, newest first.
 function recentWithPlayLog(games){
   const list = (games || []).slice();
   const have = new Set(list.map(g => String(g.GameID)));
