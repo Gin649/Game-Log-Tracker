@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.5.1
+
+### Changed
+- Sorting the Library by playtime is quicker after the first time: games you haven't played since their playtime was last looked up keep it, instead of being looked up again every week.
+
 ## v2.1.5.0
 
 ### Added
