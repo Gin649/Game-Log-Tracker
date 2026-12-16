@@ -16,6 +16,7 @@
 <script src="js/bootstrap.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/float.css">
+<link rel="stylesheet" href="css/menu.css">
 </head>
 <body>
 <div class="wrap">
@@ -34,79 +35,10 @@
       <button class="btn-hamburger" id="btn-menu" aria-label="Menu">
         <span class="bar"></span><span class="bar"></span><span class="bar"></span>
       </button>
-      <div class="dropdown-menu" id="dropdown-menu">
-        <button class="dropdown-item dropdown-update" id="btn-update-app" style="display:none;">Update available — tap to install</button>
-        <button class="dropdown-item dropdown-heading" id="btn-ra-heading">RetroAchievements <span id="ra-heading-arrow">▸</span></button>
-        <div id="ra-submenu" style="display:none;">
-          <button class="dropdown-item dropdown-subitem" id="btn-ra-connect-open">Connect RA</button>
-          <button class="dropdown-item dropdown-subitem" id="btn-disconnect">Disconnect RA</button>
-          <button class="dropdown-item dropdown-subitem" id="btn-hardcore-toggle">Switch to Hardcore Mode</button>
-        </div>
-        <button class="dropdown-item" id="btn-social-open">Social</button>
-        <button class="dropdown-item" id="btn-data-settings-open">Data</button>
-        <button class="dropdown-item dropdown-heading" id="btn-display-heading">Display Options <span id="display-heading-arrow">▸</span></button>
-        <div id="display-submenu" style="display:none;">
-          <div class="textsize-row">
-            <span class="display-note" style="margin:0 4px 0 0;">Text size</span>
-            <button class="textsize-btn" id="textsize-dec" aria-label="Smaller text">A−</button>
-            <span class="size-label" id="textsize-label">100%</span>
-            <button class="textsize-btn" id="textsize-inc" aria-label="Larger text">A+</button>
-            <button class="textsize-reset" id="textsize-reset">Reset</button>
-          </div>
-          <div class="theme-col">
-            <span class="display-note" style="margin:0 0 2px 0;">Theme</span>
-            <button class="textsize-btn theme-btn" data-theme-id="retro">Retro</button>
-            <button class="textsize-btn theme-btn" data-theme-id="nintendo">Nintendo</button>
-            <button class="textsize-btn theme-btn" data-theme-id="playstation">Playstation</button>
-            <button class="textsize-btn theme-btn" data-theme-id="xbox">Xbox</button>
-          </div>
-          <div class="textsize-row view-row">
-            <span class="display-note" style="margin:0 4px 0 0;">Game view</span>
-            <button class="textsize-btn view-btn" id="view-list" data-view="list">List View</button>
-            <button class="textsize-btn view-btn" id="view-tile" data-view="tile">Tile View</button>
-          </div>
-          <div class="textsize-row view-row">
-            <span class="display-note" style="margin:0 4px 0 0;">Console bar</span>
-            <button class="textsize-btn bar-btn" data-bar="logos">Logos</button>
-            <button class="textsize-btn bar-btn" data-bar="names">Names</button>
-          </div>
-          <div class="textsize-row view-row">
-            <span class="display-note" style="margin:0 4px 0 0;">Motion</span>
-            <button class="textsize-btn motion-btn" data-motion="smooth">Smooth</button>
-            <button class="textsize-btn motion-btn" data-motion="reduced">Reduced</button>
-          </div>
-          <div class="textsize-row" id="tile-cols-row" style="display:none;">
-            <span class="display-note" style="margin:0 4px 0 0;">Tiles per row</span>
-            <button class="textsize-btn cols-btn" data-cols="2">2</button>
-            <button class="textsize-btn cols-btn" data-cols="3">3</button>
-            <button class="textsize-btn cols-btn" data-cols="4">4</button>
-            <button class="textsize-btn cols-btn" data-cols="5">5</button>
-            <button class="textsize-btn cols-btn" data-cols="6">6</button>
-          </div>
-          <div class="display-row">
-            <span>Clock and battery<span class="display-note" id="display-status-note">Android and Linux only</span></span>
-            <button class="display-switch" id="display-status-switch" role="switch" aria-checked="false" aria-label="Clock and battery"></button>
-          </div>
-          <div class="display-row">
-            <span>Standalone mode<span class="display-note" id="display-standalone-note">Keeps the system bars visible instead of going fullscreen</span></span>
-            <button class="display-switch" id="display-standalone-switch" role="switch" aria-checked="false" aria-label="Standalone mode"></button>
-          </div>
-        </div>
-        <button class="dropdown-item dropdown-heading" id="btn-pad-heading">Gamepad Config <span id="pad-heading-arrow">▸</span></button>
-        <div id="pad-submenu" style="display:none;">
-          <div class="display-row">
-            <span>Swap A and B<span class="display-note" id="pad-swap-note">A confirms, B goes back</span></span>
-            <button class="display-switch" id="pad-swap-switch" role="switch" aria-checked="false" aria-label="Swap A and B buttons"></button>
-          </div>
-          <p class="pad-help">D-pad or left stick: move<br>Right stick: scroll<br>Select: this menu<br>Y (left button): refresh<br>L1 / R1: change console<br>L2 / R2: change tab</p>
-        </div>
-        <button class="dropdown-item whatsnew-item" id="btn-whatsnew" style="display:none;"></button>
-        <button class="dropdown-item" id="btn-about-open">About</button>
-      </div>
     </div>
   </div>
 
-  <!-- RetroAchievements connect modal, opened from the hamburger menu -->
+  <!-- RetroAchievements connect modal, opened from the menu and from the note under the tabs -->
   <div id="ra-connect-backdrop" class="modal-backdrop">
     <div class="modal-card" id="ra-connect-card">
       <button class="modal-close" id="ra-connect-close-btn">✕</button>
@@ -119,7 +51,10 @@
         </div>
         <div class="field">
           <label>Web API Key</label>
-          <input id="in-key" type="password" placeholder="paste your key" autocomplete="off">
+          <div class="key-row">
+            <input id="in-key" type="password" placeholder="paste your key" autocomplete="off">
+            <button class="key-paste" id="btn-key-paste" type="button" aria-label="Paste your key" title="Paste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 12h6M9 16h4"/></svg></button>
+          </div>
           <div class="hint">Find it on your <a href="https://retroachievements.org/controlpanel.php" target="_blank" rel="noopener">control panel</a>, under Keys. Stored only for this app, never shared.</div>
         </div>
         <button class="btn-primary" id="btn-connect">Connect</button>
@@ -129,11 +64,6 @@
   </div>
 
   <div id="dashboard">
-
-    <div id="ra-placeholder" style="display:none; text-align:center; max-width: 440px; margin: 60px auto; padding: 0 20px;">
-      <p style="font-size:0.875rem; color: var(--text); line-height: 1.6;">Please click the settings menu to connect your RetroAchievements account and start tracking your gaming.</p>
-      <p style="font-size:0.75rem; color: var(--muted); margin-top: 8px;">Tap the <strong style="color: var(--gold);">☰</strong> menu above → <strong style="color: var(--gold);">Connect RetroAchievements</strong>.</p>
-    </div>
 
     <div id="ra-content" style="display:none;">
     <div class="profile-hero" id="profile-hero"></div>
@@ -194,6 +124,12 @@
       </div>
       </div>
       <div id="backlog-table-wrap"><div class="loading">Loading</div></div>
+    </div>
+    <!-- Shown under the tabs in place of their pages until a RetroAchievements account is connected. -->
+    <div id="ra-placeholder" class="ra-note">
+      <p>Connect your RetroAchievements account to start tracking your games.</p>
+      <p class="ra-note-sub" id="ra-note-sub">Your games, progress and unlocks will show up here.</p>
+      <button class="btn-primary" id="btn-ra-note" type="button">Connect</button>
     </div>
     </div>
   </div>
@@ -302,66 +238,76 @@
   </div>
 </div>
 
-<div id="data-backdrop" class="modal-backdrop">
-  <div class="modal-card" id="data-card">
-    <button class="modal-close" id="data-close-btn">✕</button>
-    <div class="modal-body">
-      <h2 style="margin-bottom:4px;">Data</h2>
-      <p class="sub" style="margin-bottom:18px;">Everything — RA credentials and your manually-added games — lives only on this device. Export a backup before switching devices, clearing browser data, or reinstalling, and import it wherever you want that data to show up next.</p>
-
-      <div class="field">
-        <label>Export</label>
-        <button class="btn-primary" id="data-export-btn" style="width:100%;">Download backup (.json)</button>
-        <div class="hint">Saves a file with your games, settings and progress. Guides you imported, downloaded manuals and lookups the app can fetch again are left out, so the file stays small.</div>
-      </div>
-
-      <div class="field">
-        <label>Import</label>
-        <input type="file" id="data-import-file" accept="application/json" style="display:none;">
-        <button id="data-import-btn" style="width:100%; background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: var(--radius); font-family: 'Space Mono', monospace; font-weight: 700; font-size:0.8125rem; cursor: pointer; padding: 11px 20px;">Choose backup file…</button>
-        <div class="hint">Loads a previously exported backup into this device. Existing local data with matching keys will be overwritten.</div>
-      </div>
-
-      <div class="field">
-        <button class="data-line-btn" id="data-saved-btn" type="button">Saved guides and manuals ▸</button>
-        <div id="data-saved" style="display:none;margin-top:10px;"></div>
-        <div class="hint">Guides you imported and manuals you downloaded stay on this device until you delete them, and aren't in backups. Delete the ones you don't need any more here.</div>
-      </div>
-
-      <div id="data-status"></div>
-    </div>
-  </div>
+<div id="main-menu" class="mm" data-sec="display" data-view="display" role="dialog" aria-label="Menu">
+  <nav class="mm-nav" id="mm-nav">
+    <div class="mm-nav-head"><h1>Menu</h1><button class="mm-round" id="mm-close-list" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <button class="mm-tab mm-update" id="btn-update-app" type="button" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg><span class="mm-tab-name">Update available</span></button>
+    <button class="mm-tab" id="mm-tab-display" data-sec="display" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="mm-tab-name">Display</span><span class="mm-tab-val" id="mm-val-display"></span></button>
+    <button class="mm-tab" id="mm-tab-ra" data-sec="ra" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/></svg><span class="mm-tab-name">RetroAchievements</span><span class="mm-tab-val" id="mm-val-ra"></span></button>
+    <button class="mm-tab" id="mm-tab-pad" data-sec="pad" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.2v.1M17.8 13.8v.1"/></svg><span class="mm-tab-name">Controller</span><span class="mm-tab-val" id="mm-val-pad"></span></button>
+    <button class="mm-tab" id="mm-tab-data" data-sec="data" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span class="mm-tab-name">Data</span><span class="mm-tab-val" id="mm-val-data"></span></button>
+    <button class="mm-tab" id="mm-tab-social" data-sec="social" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.5-3.6 2.8-5.5 6-5.5s5.5 1.9 6 5.5M16 5.7a3 3 0 0 1 0 5.6M17.5 14c2 .7 3.2 2.4 3.5 5"/></svg><span class="mm-tab-name">Social</span><span class="mm-tab-val" id="mm-val-social"></span></button>
+    <button class="mm-tab" id="mm-tab-about" data-sec="about" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg><span class="mm-tab-name">About</span><span class="mm-tab-val" id="mm-val-about"></span></button>
+    <button class="mm-tab mm-new" id="btn-whatsnew" type="button" style="display:none;"></button>
+  </nav>
+  <div class="mm-main">
+    <div class="mm-head"><button class="mm-round" id="mm-back" type="button" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="mm-title">Display</h1><button class="mm-round" id="mm-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="mm-body" id="mm-body">
+      <section class="mm-panel" id="mm-panel-display" data-sec="display">
+<div class="mm-row"><div class="mm-label">Theme</div><div class="mm-seg"><button class="theme-btn" id="theme-retro" data-theme-id="retro" type="button">Retro</button><button class="theme-btn" id="theme-nintendo" data-theme-id="nintendo" type="button">Nintendo</button><button class="theme-btn" id="theme-playstation" data-theme-id="playstation" type="button">Playstation</button><button class="theme-btn" id="theme-xbox" data-theme-id="xbox" type="button">Xbox</button></div></div>
+<div class="mm-row"><div class="mm-label">Text size</div><div class="mm-seg mm-step"><button id="textsize-dec" type="button" aria-label="Smaller text">A−</button><span id="textsize-label">100%</span><button id="textsize-inc" type="button" aria-label="Larger text">A+</button></div></div>
+<div class="mm-row"><div class="mm-label">Game Library View</div><div class="mm-seg"><button class="view-btn" id="view-list" data-view="list" type="button">List</button><button class="view-btn" id="view-tile" data-view="tile" type="button">Tiles</button></div></div>
+<div class="mm-row" id="tile-cols-row"><div class="mm-label">Tiles per row</div><div class="mm-seg"><button class="cols-btn" id="tiles-2" data-cols="2" type="button">2</button><button class="cols-btn" id="tiles-3" data-cols="3" type="button">3</button><button class="cols-btn" id="tiles-4" data-cols="4" type="button">4</button><button class="cols-btn" id="tiles-5" data-cols="5" type="button">5</button><button class="cols-btn" id="tiles-6" data-cols="6" type="button">6</button></div></div>
+<div class="mm-row"><div class="mm-label">Clock/Battery Display<span class="mm-note" id="display-status-note">On Android and Linux, in Chrome or Edge</span></div><button class="mm-switch" id="display-status-switch" type="button" role="switch" aria-checked="false" aria-label="Clock and battery display"></button></div>
+<div class="mm-row"><div class="mm-label">Standalone mode<span class="mm-note" id="display-standalone-note">Keeps the system bars visible instead of going full screen</span></div><button class="mm-switch" id="display-standalone-switch" type="button" role="switch" aria-checked="false" aria-label="Standalone mode"></button></div>
+      </section>
+      <section class="mm-panel" id="mm-panel-ra" data-sec="ra">
+<div class="mm-card"><div class="mm-row"><div class="mm-label"><span id="mm-ra-name">Not connected</span><span class="mm-note" id="mm-ra-state"></span></div><div class="mm-btns"><button class="mm-btn" id="mm-ra-login" type="button">Connect</button><button class="mm-btn" id="btn-disconnect" type="button">Disconnect</button></div></div>
 </div>
-
-<div id="social-backdrop" class="modal-backdrop social-view">
-  <div class="modal-card social-card" id="social-card">
-    <button class="modal-close" id="social-close-btn">✕</button>
-    <div class="modal-body" id="social-body"></div>
-  </div>
+<div class="mm-card"><div class="mm-row"><div class="mm-label">Progress shown<span class="mm-note">Whether points and progress count your casual or hardcore unlocks</span></div><div class="mm-seg"><button class="mode-btn" id="mode-casual" data-mode="casual" type="button">Casual</button><button class="mode-btn" id="mode-hardcore" data-mode="hardcore" type="button">Hardcore</button></div></div>
 </div>
-
-<div id="about-backdrop" class="modal-backdrop">
-  <div class="modal-card" id="about-card">
-    <button class="modal-close" id="about-close-btn">✕</button>
-    <div class="modal-body">
-      <h2 style="margin-bottom:4px;">About Game Log Tracker</h2>
-      <p class="sub" style="margin-bottom:18px;">Version <span id="about-version"></span></p>
-
-      <div class="about-links">
-        <a class="about-link" href="https://github.com/Gin649/Game-Log-Tracker" target="_blank" rel="noopener">GitHub <span>github.com/Gin649/Game-Log-Tracker ↗</span></a>
-        <a class="about-link" id="about-android-link" href="https://github.com/Gin649/Game-Log-Tracker-DS-Launcher/releases/latest" target="_blank" rel="noopener">The Android app is available now <span>Game Log Tracker for Android ↗</span></a>
-        <button type="button" class="about-link about-move" id="about-move-apk" style="display:none;">Move to the Android app <span>Saves your data, then downloads the app. One tap.</span></button>
-        <a class="about-link" href="https://github.com/Gin649/Game-Log-Tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new <span>Changes in each version ↗</span></a>
-        <a class="about-link" href="https://discord.gg/Ebe4EVKQFR" target="_blank" rel="noopener">Discord <span>Join the community ↗</span></a>
-        <a class="about-link" href="mailto:ginsretrogamehub@gmail.com">Questions? Email me <span>ginsretrogamehub@gmail.com</span></a>
-      </div>
-      <div id="about-move-status" class="about-move-status" style="display:none;"></div>
-
-      <div class="about-credits">
-        <div class="about-credits-title">Credits</div>
-        <p>Achievement data from <a href="https://retroachievements.org" target="_blank" rel="noopener">RetroAchievements</a>. Ratings, game details and box art from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>. Text guides from the GameFAQs archive on <a href="https://archive.org" target="_blank" rel="noopener">archive.org</a>, indexed by the Guide Watch project.</p>
-      </div>
+      </section>
+      <section class="mm-panel" id="mm-panel-pad" data-sec="pad">
+<div class="mm-card"><div class="mm-row"><div class="mm-label">Swap A and B<span class="mm-note" id="pad-swap-note">A confirms, B goes back</span></div><button class="mm-switch" id="pad-swap-switch" type="button" role="switch" aria-checked="false" aria-label="Swap A and B buttons"></button></div>
+</div>
+<div class="mm-card mm-keys mm-keys-one"><h3>Buttons</h3><div><span>Move</span><kbd>D-pad, left stick</kbd></div><div><span>Scroll</span><kbd>Right stick</kbd></div><div><span>Change console</span><kbd>L1 R1</kbd></div><div><span>Change tab</span><kbd>L2 R2</kbd></div><div><span>Refresh</span><kbd>X (left button)</kbd></div><div><span>Search</span><kbd>Y (top button)</kbd></div><div><span>Open this menu</span><kbd>Select</kbd></div></div><p class="mm-fine">Controllers with Nintendo-style labels have X and Y the other way round.</p>
+      </section>
+      <section class="mm-panel" id="mm-panel-data" data-sec="data">
+<div class="mm-card"><div class="mm-row"><div class="mm-label">Backup file<span class="mm-note">Your games and settings live only on this device, so save a copy before you switch devices or clear your browser's data. Loading one replaces what's here. The file includes your RetroAchievements key, so keep it private.</span></div><div class="mm-btns"><button class="mm-btn" id="data-export-btn" type="button">Download</button><button class="mm-btn" id="data-import-btn" type="button">Load a file</button></div></div><input type="file" id="data-import-file" accept="application/json" style="display:none;"></div>
+<div class="mm-card"><div class="mm-row"><div class="mm-label">Saved guides and manuals<span class="mm-note">They stay on this device and aren't in the backup file. Delete the ones you don't need any more.</span></div><div class="mm-btns"><button class="mm-btn" id="data-saved-btn" type="button">Manage</button></div></div><div id="data-saved" style="display:none;"></div></div>
+<div id="data-status"></div>
+      </section>
+      <section class="mm-panel" id="mm-panel-social" data-sec="social">
+<div id="social-body"></div>      </section>
+      <section class="mm-panel" id="mm-panel-about" data-sec="about">
+<div id="mm-about-main">
+<div class="mm-hero"><img class="mark" src="icon-192.png" alt=""><div><h2>Game Log Tracker</h2><p class="mm-ver">Version <span id="about-version"></span></p></div></div>
+<div class="mm-card mm-links"><a id="about-link-whatsnew" class="mm-link" href="https://github.com/Gin649/Game-Log-Tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener"><b>What's new</b><span>Changes in each version ↗</span></a>
+<a id="about-android-link" class="mm-link" href="https://github.com/Gin649/Game-Log-Tracker-DS-Launcher/releases/latest" target="_blank" rel="noopener"><b>Android app</b><span>Launches your games too ↗</span></a>
+<button class="mm-link mm-move" id="about-move-apk" type="button" style="display:none;"><b>Move to the Android app</b><span>Saves your data, then downloads the app</span></button>
+<div id="about-move-status" class="about-move-status" style="display:none;"></div>
+<a id="about-link-2" class="mm-link" href="https://discord.gg/Ebe4EVKQFR" target="_blank" rel="noopener"><b>Discord</b><span>Join the community ↗</span></a>
+<a id="about-link-1" class="mm-link" href="https://github.com/Gin649/Game-Log-Tracker" target="_blank" rel="noopener"><b>GitHub</b><span>Gin649/Game-Log-Tracker ↗</span></a>
+<a id="about-link-3" class="mm-link" href="mailto:ginsretrogamehub@gmail.com" target="_blank" rel="noopener"><b>Questions? Email me</b><span>ginsretrogamehub@gmail.com ↗</span></a>
+<button class="mm-link" id="mm-credits-open" type="button"><b>Credits and licences</b><span>Who and what the app is built with ›</span></button>
+</div>
+</div>
+<div id="mm-about-credits" style="display:none;">
+<button class="soc-back" id="mm-credits-back" type="button">‹ About</button>
+<div class="mm-card mm-credits">
+<div class="mm-cred"><h3>Achievements and clubs</h3><p><b>RetroAchievements</b> achievements, progress, friends, guides and ROM hack patches (RAPatches)</p><p><b>Play Retro Games Club</b> its game of the month picks</p></div>
+<div class="mm-cred"><h3>Game details and art</h3><p><b>IGDB</b> details, ratings and covers</p><p><b>ScreenScraper</b> descriptions, box art and screenshots</p></div>
+<div class="mm-cred"><h3>Guides, manuals and videos</h3><p><b>GameFAQs archive on archive.org</b> text guides, indexed by the Guide Watch project</p><p><b>Games Database</b> manuals</p><p><b>Wikidata</b> finding a game's GameFAQs page</p><p><b>YouTube</b> walkthrough videos</p></div>
+<div class="mm-cred"><h3>Thanks</h3><p><b>Joey's Retro Handhelds</b> the guide lookup and the ROM patcher follow JoeyOS, with his permission</p></div>
+<div class="mm-cred"><h3>Fonts and logos</h3><p><b>Google Fonts</b> Space Mono, Inter, Pixelify Sans, Exo 2, Open Sans, Comic Neue and Rubik Distressed, SIL Open Font License</p><p><b>#TheDayG0ne and PRO100BYTE Team</b> console logos, MIT</p></div>
+</div>
+<h2 class="mm-sub">Open-source licences</h2>
+<div class="mm-card" id="mm-licences"></div>
+<p class="mm-fine">Game Log Tracker is a fan project, not made or endorsed by RetroAchievements or any console maker. Console names and logos belong to their owners.</p>
+</div>
+      </section>
     </div>
+    <div class="mm-legend" aria-hidden="true"><kbd>L1 R1</kbd><span id="mm-legend-step">Change section</span><kbd class="mm-ok">B</kbd>Select<kbd class="mm-no">A</kbd>Back</div>
   </div>
 </div>
 

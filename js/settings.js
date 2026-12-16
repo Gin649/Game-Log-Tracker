@@ -1,21 +1,15 @@
-// Settings modals: Data export/import, About.
+// The menu's Data section (export, import) and About.
 
-// Settings modals & data export/import
-// Data export/import
-function openDataModal(){
-  $('#data-backdrop').classList.add('open');
+// Menu, Data
+function showData(){
   $('#data-status').innerHTML = '';
-}
-function closeDataModal(){
-  $('#data-backdrop').classList.remove('open');
 }
 
 // About
 // Bump this every release, together with CACHE_NAME in sw.js.
-const APP_VERSION = '2.1.5.2';
-function openAboutModal(){
+const APP_VERSION = '2.1.5.3';
+function showAbout(){
   $('#about-version').textContent = APP_VERSION;
-  $('#about-backdrop').classList.add('open');
 }
 // After an update, the menu shows a small "What's new in vX" link (no pop-up). It opens the changelog at that
 // version and goes away once tapped, or a week after the update if it's never tapped.
@@ -48,10 +42,6 @@ function setupWhatsNew(){
   });
 }
 setupWhatsNew();
-function closeAboutModal(){
-  $('#about-backdrop').classList.remove('open');
-}
-
 // Cached RA data is refetched on demand, so it would only make backup files bigger.
 // (ra-snap: is not one of them: the playtime at the moment a game was beaten can't be fetched again.)
 const REBUILDABLE_CACHE_PREFIXES = ['ra-hours:', 'ra-gameinfo:', 'ra-ach:', 'ra-dash:', 'boxcand:',
@@ -108,34 +98,18 @@ async function importLocalData(file){
   await window.storage._putAllRaw(payload.entries.filter(e => e && !isRememberedRom(String(e.key))));
 }
 
-$('#btn-social-open').addEventListener('click', openSocialModal);
-$('#social-close-btn').addEventListener('click', closeSocialModal);
-$('#social-backdrop').addEventListener('click', (e) => {
-  if(e.target.id === 'social-backdrop') closeSocialModal();
-});
-$('#btn-about-open').addEventListener('click', openAboutModal);
-$('#about-close-btn').addEventListener('click', closeAboutModal);
-$('#about-backdrop').addEventListener('click', (e) => {
-  if(e.target.id === 'about-backdrop') closeAboutModal();
-});
-
-$('#btn-data-settings-open').addEventListener('click', openDataModal);
-$('#data-close-btn').addEventListener('click', closeDataModal);
-$('#data-backdrop').addEventListener('click', (e) => {
-  if(e.target.id === 'data-backdrop') closeDataModal();
-});
 $('#data-export-btn').addEventListener('click', async () => {
   const btn = $('#data-export-btn');
   const statusEl = $('#data-status');
   statusEl.innerHTML = '';
-  btn.disabled = true; btn.textContent = 'Preparing download…';
+  btn.disabled = true; btn.textContent = 'Preparing…';
   try{
     await exportLocalData();
     statusEl.innerHTML = '<p style="color:var(--teal);font-size:0.7812rem;margin-top:10px;">Backup downloaded.</p>';
   }catch(e){
     statusEl.innerHTML = `<div class="error-box">Export failed: ${e.message}</div>`;
   }finally{
-    btn.disabled = false; btn.textContent = 'Download backup (.json)';
+    btn.disabled = false; btn.textContent = 'Download';
   }
 });
 $('#data-import-btn').addEventListener('click', () => {

@@ -993,7 +993,7 @@ $('#modal-backdrop').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if(e.key === 'Escape' && window.glFsExit && window.glFsExit()) return; // a section full screen closes first
-  if(e.key === 'Escape'){ closeGameModal(); closeAddGameModal(); closeRaConnectModal(); closeDataModal(); closeAboutModal(); closeSocialModal(); closeDropdownMenu(); }
+  if(e.key === 'Escape'){ closeGameModal(); closeAddGameModal(); closeRaConnectModal(); } // the menu's own Escape is Back in gamepad.js
 });
 
 // Deliberately a denylist, not an allowlist: an unlisted disc/computer

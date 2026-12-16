@@ -310,7 +310,7 @@ enableDragToScroll($('#system-chips')); // the console-name chips above the libr
         && !insideScrolledChild(e.target);
       profileMode = pulling;
     }else{
-      pulling = nearTop && window.scrollY === 0 && !!creds && $('#dashboard').style.display === 'block' && !e.target.closest('#dropdown-menu');
+      pulling = nearTop && window.scrollY === 0 && !!creds && $('#dashboard').style.display === 'block' && !e.target.closest('#main-menu');
     }
     if(pulling) touchStartY = e.touches[0].clientY;
   }, { passive: true });

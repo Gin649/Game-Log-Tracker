@@ -4,12 +4,13 @@
 // keeps serving its own files, so old and new code never mix.
 
 const CACHE_PREFIX = 'gl-tracker-';
-const CACHE_NAME = CACHE_PREFIX + 'v206';
+const CACHE_NAME = CACHE_PREFIX + 'v207';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
   './css/float.css',
+  './css/menu.css',
   './fonts/ComicNeue-700.woff',
   './fonts/Exo2-400.woff',
   './fonts/Exo2-600.woff',
@@ -73,6 +74,11 @@ const ASSETS_TO_CACHE = [
   './js/rom-patcher.js',
   './js/guides.js',
   './js/ra-guides.js',
+  './licences/mit-joeyos.txt',
+  './licences/mit-console-logos.txt',
+  './licences/mit-libarchivejs.txt',
+  './licences/bsd-libarchive.txt',
+  './fonts/OFL.txt',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

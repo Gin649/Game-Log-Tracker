@@ -92,6 +92,7 @@ function renderLibraryViews(){
 
 async function loadAll(opts){
   const forcePlaytimeRefresh = !!(opts && opts.forceRecentPlaytime);
+  loadedFor = creds ? creds.username.toLowerCase() : loadedFor;
   await enqueueTask(async () => {
     await migrateUserKeyCase();
   // Show the last saved copy right away while the fresh data loads. An explicit
@@ -128,10 +129,17 @@ async function loadAll(opts){
   }
 
   try{
-    const profile = await raFetch('API_GetUserProfile.php', {});
+    // a refusal is asked about twice, so one odd answer doesn't hide your games
+    const profile = await raFetch('API_GetUserProfile.php', {}).catch(async e => {
+      if(!e.loginRefused) throw e;
+      if(!raLoginRefused) await new Promise(r => setTimeout(r, 1000));
+      return raFetch('API_GetUserProfile.php', {});
+    });
+    setRaLoginRefused(false);
     dash.profile = profile; gotFresh = true;
     renderProfile(profile);
   }catch(e){
+    if(e.loginRefused){ setRaLoginRefused(true); return; } // everything else would only be refused too
     if(fromCache.profile) console.error('Profile refresh failed:', e);
     else $('#profile-hero').innerHTML = `<div class="error-box">Could not load profile: ${e.message}</div>`;
   }
@@ -199,6 +207,8 @@ async function loadAll(opts){
   if(gotFresh) await saveDashCache(dash);
   }); // end of queued task, everything above this point is fully serialized
 
+  if(raLoginRefused) return;
+
   // On an explicit refresh, refetch playtime for anything played in the last 24h and skip
   // the 12h cache, so a session that started right after the last write does not sit
   // stale. Only touches the recent list (12 games or fewer).
@@ -233,11 +243,28 @@ async function loadAll(opts){
   }, forceIds);
 }
 
-function updateRaConnectionView(){
-  const hasRa = !!creds;
-  $('#ra-placeholder').style.display = hasRa ? 'none' : 'block';
-  $('#ra-content').style.display = hasRa ? 'block' : 'none';
+let loadedFor = ''; // whose games have been loaded since the app was opened
+// Without an account the tabs are still there, with a note under them on how to connect one (see .no-ra in the
+// stylesheet). Nothing shows until the saved login has been looked for, so the note doesn't flash by at every start.
+// A login RetroAchievements refuses is treated the same way, with the reason in the note.
+let raLoginLookedFor = false;
+let raLoginRefused = false;
+function setRaLoginRefused(refused){
+  if(raLoginRefused === refused) return;
+  raLoginRefused = refused;
+  updateRaConnectionView();
 }
+function updateRaConnectionView(){
+  const hasRa = !!creds && !raLoginRefused;
+  $('#ra-note-sub').textContent = creds && raLoginRefused
+    ? "RetroAchievements didn't accept the username or Web API key you entered."
+    : 'Your games, progress and unlocks will show up here.';
+  const el = $('#ra-content');
+  el.classList.toggle('no-ra', !hasRa);
+  el.style.display = hasRa || raLoginLookedFor ? 'block' : 'none';
+  if(typeof renderMenuRa === 'function') renderMenuRa();
+}
+$('#btn-ra-note').addEventListener('click', openRaConnectModal);
 function showDashboard(){
   $('#dashboard').style.display = 'block';
   $('#menu-wrap').style.display = 'block';
@@ -245,31 +272,47 @@ function showDashboard(){
 }
 
 async function connectToRa(username, apiKey){
+  const before = creds;
   creds = { username, apiKey };
   try{
     const profile = await raFetch('API_GetUserProfile.php', {});
-    if(!profile || !profile.User){ throw new Error('Unexpected response — check your username and key.'); }
+    if(!profile || !profile.User){ throw new Error('Unexpected response. Check your username and key.'); }
     await saveCreds(username, apiKey);
+    // someone else's games are still in memory: start again with the new login
+    if(loadedFor && loadedFor !== username.toLowerCase()){ location.reload(); return true; }
+    raLoginRefused = false;
     showDashboard();
     loadAll();
     return true;
   }catch(e){
-    creds = null;
+    creds = before; // a login that doesn't work leaves the one you had
     throw e;
   }
 }
 
 function openRaConnectModal(){
   $('#connect-error').innerHTML = '';
+  $('#in-key').value = '';
+  if(creds) $('#in-user').value = creds.username;
   $('#ra-connect-backdrop').classList.add('open');
 }
 function closeRaConnectModal(){
   $('#ra-connect-backdrop').classList.remove('open');
 }
-$('#btn-ra-connect-open').addEventListener('click', openRaConnectModal);
 $('#ra-connect-close-btn').addEventListener('click', closeRaConnectModal);
 $('#ra-connect-backdrop').addEventListener('click', (e) => {
   if(e.target.id === 'ra-connect-backdrop') closeRaConnectModal();
+});
+
+// The paste button beside the key. Some browsers ask first, and one that can't read the clipboard has no button.
+if(!navigator.clipboard || !navigator.clipboard.readText) $('#btn-key-paste').style.display = 'none';
+$('#btn-key-paste').addEventListener('click', async () => {
+  $('#connect-error').innerHTML = '';
+  let text = '';
+  try{ text = (await navigator.clipboard.readText()).replace(/\s+/g, ''); }
+  catch(e){ showError("Your browser didn't allow pasting here. Hold the box and choose Paste instead."); return; }
+  if(text) $('#in-key').value = text;
+  else showError('Nothing to paste. Copy your Web API key first.');
 });
 
 $('#btn-connect').addEventListener('click', async () => {
@@ -284,7 +327,7 @@ $('#btn-connect').addEventListener('click', async () => {
     await connectToRa(username, apiKey);
     closeRaConnectModal();
   }catch(e){
-    showError(`Connection failed: ${e.message}. Double-check your username and Web API key.`);
+    showError(e.loginRefused ? e.message : `Couldn't connect: ${e.message}`);
   }finally{
     btn.disabled = false; btn.textContent = 'Connect';
   }
@@ -292,11 +335,14 @@ $('#btn-connect').addEventListener('click', async () => {
 
 $('#btn-disconnect').addEventListener('click', async () => {
   creds = null;
+  raLoginRefused = false;
   await clearCreds();
-  updateRaConnectionView(); // stay on the dashboard shell, just drops back to the "connect RA" placeholder
+  updateRaConnectionView(); // the tabs stay, with the note on how to connect under them
 });
-$('#btn-hardcore-toggle').addEventListener('click', () => {
-  statsMode = statsMode === 'hardcore' ? 'casual' : 'hardcore';
+// Menu, RetroAchievements: casual or hardcore progress
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+  if(statsMode === b.dataset.mode) return;
+  statsMode = b.dataset.mode;
   applyStatsModeLabel();
   saveStatsMode(statsMode);
   if(lastProfile) renderProfile(lastProfile);
@@ -316,7 +362,7 @@ $('#btn-hardcore-toggle').addEventListener('click', () => {
     if(beatenAchWrap && list) beatenAchWrap.innerHTML = renderBeatenAchievementsList(list, statsMode === 'hardcore');
   }
   refreshOpenSubsetPanels();
-});
+}));
 // Searching redraws the list a moment after the last key, not once for every letter typed.
 function afterTyping(fn){
   let timer = 0;

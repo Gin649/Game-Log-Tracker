@@ -2,6 +2,27 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.5.3
+
+Brought over from the Android app (v1.4.5).
+
+### Added
+- A new menu. It fills the screen, with its sections on the left (Display, RetroAchievements, Controller, Data, Social and About) and the one you pick on the right. On a phone the sections are a list, and each one opens from there. The phone's Back button steps back through it, and with a controller L1 and R1 step through the sections.
+- About has a Credits and licences page with every source the app uses and the licences of its open-source parts.
+- Without a RetroAchievements account connected, the tabs now show with a note and a Connect button. The same note shows if RetroAchievements doesn't accept your login.
+- A paste button beside the Web API key box fills in the key you copied.
+
+### Changed
+- Display Options is now Display. Game view is called Game Library View, and Tiles per row is greyed out unless Tiles is picked.
+- The console bar always shows logos. Names show while you arrange your consoles.
+- Motion no longer has a setting. It's on unless your device is set to reduce motion (Remove animations on Android, Reduce Motion on iPhone and iPad).
+- Casual and Hardcore are two buttons, so you can see which one is on.
+- Social, Data and About open inside the menu instead of in their own windows.
+- Connecting says whether it's the username or the Web API key that's wrong. If a new login doesn't work, the one you had stays connected.
+
+### Not brought over
+- Launcher Settings, the emulator and RetroArch changes, Tile Display (Art or Cart), Game Start Animation, Google Drive sync and the Help booklet: they need the Android app or are about it.
+
 ## v2.1.5.2
 
 ### Added

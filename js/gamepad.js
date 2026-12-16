@@ -1,7 +1,7 @@
 // Controller support for retro handhelds.
 //
 //   D-pad / left stick  move the highlight      A  confirm        B  back
-//   Right stick         scroll quickly          Select  hamburger menu
+//   Right stick         scroll quickly          Select  the menu (L1 / R1 change section in it)
 //   X                   refresh (the left face button; handhelds with Nintendo-style labels print it as Y)
 //   Y                   jump to the Library or Backlog search box (the top face button, printed X on Nintendo-style pads)
 //   Text boxes          confirm opens the controller keyboard (pad-keyboard.js); Back clears a search first
@@ -9,7 +9,7 @@
 //
 // The Android app turns controller input into calls on window.GLTPad (see PadRouter.java).
 // This file decides what each button does on the page. A and B can be swapped from the
-// hamburger menu (Gamepad Config). Touch works exactly as before; touching the screen hides the
+// menu (Controller). Touch works exactly as before; touching the screen hides the
 // highlight again.
 (function(){
   const SWAP_KEY = 'pad-swap-ab';
@@ -62,7 +62,8 @@
   const isTextField = (el) => !!el && (el.tagName === 'TEXTAREA'
     || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color)$/.test(el.type)));
 
-  function menuOpen(){ return $('#dropdown-menu').classList.contains('open'); }
+  // The menu has the controller while it's open, except under a window that opened over it
+  function menuOpen(){ return menuIsOpen() && !document.querySelector('.modal-backdrop.open'); }
 
   // The topmost full-screen layer, if any. Later modals sit above earlier ones.
   function topOverlay(){
@@ -79,7 +80,7 @@
 
   // Where the highlight is allowed to move right now.
   function getRoot(){
-    if(menuOpen()) return $('#dropdown-menu');
+    if(menuOpen()) return menuIsNarrow() ? $(mainMenu.classList.contains('in') ? '.mm-main' : '#mm-nav') : mainMenu;
     const top = topOverlay();
     if(top && top.type === 'modal'){
       // a full-screen panel (Game Details, achievements) covers the profile: move among its own buttons only
@@ -89,14 +90,9 @@
     return top ? top.el : document.body;
   }
 
-  // With the header on the top screen the open menu is drawn and scrolled there, so the stick and the
-  // D-pad scroll that menu and leave the tracker page on the bottom screen where it is.
-  const TOP_MENU = { topMenu: true };
-  const topPanelOn = () => document.documentElement.classList.contains('top-panel');
-
   // What the right stick scrolls.
   function getScroller(){
-    if(menuOpen() && topPanelOn()) return TOP_MENU;
+    if(menuOpen()) return $(menuIsNarrow() && !mainMenu.classList.contains('in') ? '#mm-nav' : '#mm-body');
     if(!menuOpen()){
       const top = topOverlay();
       if(top){
@@ -112,14 +108,10 @@
     }
     return window;
   }
-  // Glide instead of jump when the highlight moves the page (Display Options, Motion, Reduced keeps the jumps)
+  // Glide instead of jump when the highlight moves the page (not when the device is set to reduce motion)
   const glide = () => !(window.Motion && window.Motion.reduced());
   function scrollBy(sc, dy, smooth){
     if(!sc) return;
-    if(sc === TOP_MENU){
-      try{ if(nativePad) nativePad.scrollTopMenu(dy); }catch(e){ /* not in the app */ }
-      return;
-    }
     const behavior = smooth && glide() ? 'smooth' : 'auto';
     if(sc === window) window.scrollBy({ top: dy, behavior }); else sc.scrollBy({ top: dy, behavior });
   }
@@ -152,7 +144,8 @@
   const cls = (el) => el.className.replace(/\bpad-focus\b/, '').trim();
   // key: what else names an element that is drawn again in place. A column heading has its column.
   const keyOf = (el) => el.getAttribute('data-key') || '';
-  const signature = (el) => ({ id: el.id, gid: el.getAttribute('data-game-id'), key: keyOf(el), tag: el.tagName, cls: cls(el) });
+  const signature = (el) => ({ id: el.id, gid: el.getAttribute('data-game-id'), key: keyOf(el), tag: el.tagName, cls: cls(el),
+    inSection: !!el.closest('.mm-main') });
 
   function refind(list, sig){
     if(sig.id){
@@ -183,7 +176,7 @@
     if(!o.noScroll){
       // Something taller than the room under the pinned heading (a big game tile) can be left with its top under the
       // search bar: line its top up just below the heading instead.
-      const inPage = !el.closest(PINNED) && !el.closest('.modal-backdrop, .fs-panel, #dropdown-menu') && el.closest('.tab-panel');
+      const inPage = !el.closest(PINNED) && !el.closest('.modal-backdrop, .fs-panel, #main-menu') && el.closest('.tab-panel');
       const under = inPage ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stk-all')) || 0) : 0;
       if(o.smooth && glide()){
         // the page can't be measured mid-glide, so the room under the heading is given as the margin to keep
@@ -198,6 +191,13 @@
   }
 
   function initialFocus(list){
+    if(menuOpen()){
+      // what it was on is gone (a list drawn again): stay in the section instead of jumping back to its tab
+      const inside = focusSig && focusSig.inSection ? list.filter(i => i.el.closest('.mm-body')) : [];
+      if(inside.length) return inside.sort((a, b) => (a.r.top - b.r.top) || (a.r.left - b.r.left))[0].el;
+      const on = list.find(i => i.el.classList.contains('mm-tab') && i.el.classList.contains('on'));
+      if(on) return on.el;
+    }
     const tab = list.find(i => i.el.classList.contains('tab-btn') && i.el.classList.contains('active'));
     if(tab) return tab.el;
     const h = window.innerHeight;
@@ -349,6 +349,7 @@
     }
     const cur = ensureFocus();
     if(!cur) return;
+    if(menuOpen() && moveInMenu(cur, dir)) return;
     // One game per row: left and right go to the previous and next game.
     if((dir === 'left' || dir === 'right') && cur.matches('.tile-grid.cols-1 > .cart') && !menuOpen() && !topOverlay()){
       const next = dir === 'right' ? cur.nextElementSibling : cur.previousElementSibling;
@@ -431,6 +432,55 @@
     if(first) setFocus(first.el);
   }
 
+  // ---- the menu -------------------------------------------------------------------------------
+
+  // The menu: up and down on the sections show each one as you reach it, right goes into it, and left comes back out.
+  function moveInMenu(cur, dir){
+    const narrow = menuIsNarrow();
+    const nav = $('#mm-nav');
+    if(nav.contains(cur)){
+      if(dir === 'left') return true;
+      if(dir === 'right'){
+        if(!narrow) focusMenuSection();
+        return true;
+      }
+      const tabs = candidates(nav).map(i => i.el);
+      const to = tabs[tabs.indexOf(cur) + (dir === 'down' ? 1 : -1)];
+      if(!to) return true;
+      if(!narrow && to.dataset.sec) showMenuSection(to.dataset.sec);
+      setFocus(to);
+      return true;
+    }
+    const c = cur.getBoundingClientRect();
+    const here = candidates($('.mm-main'));
+    if(dir === 'left' || dir === 'right'){
+      const row = here.filter(i => i.el !== cur && i.r.top < c.bottom - 4 && i.r.bottom > c.top + 4);
+      const next = pick(cur, dir, row);
+      if(next) setFocus(next);
+      else if(dir === 'left' && !narrow) setFocus($('#mm-tab-' + menuSection()));
+      return true;
+    }
+    const next = pick(cur, dir, here);
+    if(next) setFocus(next, { smooth: true });
+    else scrollBy(getScroller(), dir === 'down' ? STEP_SCROLL : -STEP_SCROLL, true);
+    return true;
+  }
+  // The first thing in the section that can be used.
+  function focusMenuSection(){
+    const list = candidates($('#mm-panel-' + menuSection()));
+    if(list.length) setFocus(list.sort((a, b) => (a.r.top - b.r.top) || (a.r.left - b.r.left))[0].el);
+  }
+  // L1 / R1 step through the sections, from anywhere in the menu.
+  function stepMenu(delta){
+    if(!menuOpen()) return false;
+    if(menuIsNarrow() && !mainMenu.classList.contains('in')) return true;
+    const all = MENU_SECTIONS;
+    showMenuSection(all[(all.indexOf(menuSection()) + delta + all.length) % all.length]);
+    if(menuIsNarrow()) focusMenuSection();
+    else setFocus($('#mm-tab-' + menuSection()));
+    return true;
+  }
+
   // ---- buttons -------------------------------------------------------------------------------
 
   function confirm(){
@@ -449,6 +499,17 @@
       el.dispatchEvent(new Event('change', { bubbles: true }));
       return;
     }
+    if(menuOpen() && el.classList.contains('mm-tab') && el.dataset.sec){
+      el.click(); // on a section: into it
+      focusMenuSection();
+      return;
+    }
+    if(menuOpen()){
+      const view = mainMenu.dataset.view;
+      el.click();
+      if(menuOpen() && mainMenu.dataset.view !== view) focusMenuSection(); // a page inside the section (a friend, Credits)
+      return;
+    }
     el.click();
   }
 
@@ -457,9 +518,18 @@
     if(window.PadKeyboard && window.PadKeyboard.isOpen()){ window.PadKeyboard.close(); return true; }
     const ae = document.activeElement;
     if(isTextField(ae)){ ae.blur(); showKeyboard(false); return true; }
+    if(menuOpen()){
+      const section = mainMenu.classList.contains('in') ? menuSection() : '';
+      const view = mainMenu.dataset.view;
+      menuBack();
+      if(menuIsOpen() && mainMenu.dataset.view !== view && padMode){ focusMenuSection(); return true; }
+      // back on the list of sections: the one you were in
+      if(section && menuIsOpen() && menuIsNarrow() && !mainMenu.classList.contains('in') && padMode) setFocus($('#mm-tab-' + section));
+      return true;
+    }
     const top = topOverlay();
     // After a search, Back first clears it (the words and what was found), then works as usual
-    if(!menuOpen() && clearSearch(top)) return true;
+    if(clearSearch(top)) return true;
     if(top){
       if(top.type === 'zoom'){ $('#img-zoom-close').click(); return true; }
       if(top.type === 'pop'){
@@ -486,7 +556,6 @@
     }
     const chipOk = document.getElementById('chip-ok'); // reorder mode for the console tabs: Back finishes it
     if(chipOk){ chipOk.click(); return true; }
-    if(menuOpen()){ closeDropdownMenu(); return true; }
     return false;
   }
 
@@ -535,12 +604,12 @@
 
   function toggleMenu(){
     const wrap = $('#menu-wrap');
-    if(!wrap || !wrap.getClientRects().length) return; // not connected yet, no menu to open
-    if(menuOpen()){ closeDropdownMenu(); return; }
+    if(!wrap || !wrap.getClientRects().length) return; // the app is still starting
+    if(menuIsOpen()){ closeMenu(); return; }
     for(let i = 0; i < 8 && topOverlay(); i++) goBack(); // the menu lives on the main screen
-    if(!topPanelOn()) window.scrollTo(0, 0); // with the menu on the top screen, the bottom page stays put
-    $('#dropdown-menu').classList.add('open');
-    ensureFocus();
+    openMenu();
+    const tab = $('#mm-tab-' + menuSection());
+    if(tab) setFocus(tab);
   }
 
   function switchTab(delta){
@@ -626,9 +695,9 @@
     }else if(name === 'y'){
       jumpToSearch();
     }else if(name === 'l1'){
-      switchSystem(-1);
+      if(!stepMenu(-1)) switchSystem(-1);
     }else if(name === 'r1'){
-      switchSystem(1);
+      if(!stepMenu(1)) switchSystem(1);
     }else if(name === 'l2'){
       switchTab(-1);
     }else if(name === 'r2'){
@@ -719,23 +788,16 @@
     }, 120);
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 
-  // ---- Controller settings in the hamburger menu ---------------------------------------------
+  // ---- Menu, Controller ---------------------------------------------
 
   function syncSwapUi(){
     const sw = $('#pad-swap-switch');
     sw.classList.toggle('on', swapAB);
     sw.setAttribute('aria-checked', swapAB ? 'true' : 'false');
     $('#pad-swap-note').textContent = swapAB ? 'B confirms, A goes back' : 'A confirms, B goes back';
+    $('.mm-ok').textContent = swapAB ? 'B' : 'A';
+    $('.mm-no').textContent = swapAB ? 'A' : 'B';
   }
-  $('#btn-pad-heading').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const sub = $('#pad-submenu');
-    const isOpen = sub.style.display === 'block';
-    if(!isOpen) collapseMenuSections('pad');
-    sub.style.display = isOpen ? 'none' : 'block';
-    $('#pad-heading-arrow').textContent = isOpen ? '▸' : '▾';
-    if(!isOpen) scrollMenuTo('pad');
-  });
   $('#pad-swap-switch').addEventListener('click', async (e) => {
     e.stopPropagation();
     swapAB = !swapAB;

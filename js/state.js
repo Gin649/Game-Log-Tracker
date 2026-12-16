@@ -15,8 +15,7 @@ let backlogSort = { key: 'Title', dir: 'asc' };
 const estHoursCache = {}; // in-memory, keyed by GameID, for this session, { hours, beaten }
 const achievementsListCache = {}; // in-memory, keyed by GameID, full per-achievement list with earn dates, opportunistically filled by getEstimatedHours()
 let systemFilter = 'All';
-let gameView = 'list'; // Game Library and Backlog: 'list' or 'tile' (Display Options)
-let consoleBar = 'logos'; // the console bar shows console 'logos' (default) or 'names' (Display Options)
+let gameView = 'list'; // Game Library and Backlog: 'list' or 'tile' (Display)
 let tileCols = 4;       // tiles per row in tile view, 1 to 6
 let libraryHideDone = false; // Game Library: hide beaten/mastered games so only ones in progress show
 

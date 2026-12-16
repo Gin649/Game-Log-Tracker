@@ -547,7 +547,7 @@ function renderSystemChips(){
   const chips = ['All', ...systems];
   const at = chips.indexOf(systemFilter);
   chipRow.classList.add('blades');
-  chipRow.classList.toggle('logos', consoleBar === 'logos');
+  chipRow.classList.add('logos');
   chipRow._blades = {
     chips, attr, yearTab,
     at: Math.max(0, at),
@@ -589,7 +589,7 @@ function bladeCode(sys){
   return name.slice(0, 4).toUpperCase();
 }
 
-// The console's logo for the console bar (Display Options, Console bar, Logos), or '' when there is none and the
+// The console's logo for the console bar, or '' when there is none and the
 // name is shown as before. A name of your own is tried first, so a tab renamed Mega Drive gets the Mega Drive logo.
 function consoleLogo(sys){
   if(typeof CONSOLE_LOGOS === 'undefined' || sys === 'All') return '';
@@ -939,7 +939,7 @@ function renderLibrary(){
     `);
 }
 
-// Tile view (Display Options): the Last Played cards, in a grid with 3 to 5 tiles per row.
+// Tile view (Display, Game Library View): the Last Played cards, in a grid with 3 to 5 tiles per row.
 function tileHtml(g, backlog){
   const isCustom = g.customConsole === true;
   const remove = g.manual ? `<button class="manual-remove tile-remove" data-remove-id="${g.GameID}" title="Remove">✕</button>` : '';

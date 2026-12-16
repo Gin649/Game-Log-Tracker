@@ -10,33 +10,6 @@ html[data-theme="nintendo"]{--fr:0.3;}
 
 body{background:radial-gradient(120% 60% at 50% 0%, var(--panel) 0%, var(--bg) 60%) fixed;}
 
-/* ---------- The menu ---------- */
-.dropdown-menu{
-  background:var(--card-bg) !important;border:1px solid rgba(255,255,255,0.10) !important;
-  box-shadow:0 28px 60px rgba(0,0,0,0.7), 0 8px 18px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.14) !important;
-  padding:8px !important;border-radius:calc((var(--radius) + 6px) * var(--fr)) !important;
-}
-.dropdown-item{
-  margin:0 0 8px !important;border:1px solid rgba(255,255,255,0.12) !important;border-radius:calc((var(--radius) + 6px) * var(--fr)) !important;
-  background:linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.03)) !important;
-  box-shadow:0 6px 14px rgba(0,0,0,0.55), 0 2px 3px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.16) !important;
-}
-.dropdown-item:last-child{margin-bottom:0 !important;}
-body.pad-mode .dropdown-item.pad-focus,.dropdown-item:hover{
-  transform:translateY(-3px) scale(1.03);border-color:rgba(var(--gold-rgb),0.7) !important;outline:none !important;
-  box-shadow:0 10px 22px rgba(0,0,0,0.5), 0 0 0 1px rgba(var(--gold-rgb),0.5), 0 0 18px rgba(var(--gold-rgb),0.35), inset 0 1px 0 rgba(255,255,255,0.12) !important;
-}
-#display-submenu,#ra-submenu,#pad-submenu{
-  margin:2px 0 8px;padding:8px !important;border-radius:calc((var(--radius) + 4px) * var(--fr));
-  background:rgba(0,0,0,0.35);box-shadow:inset 0 3px 10px rgba(0,0,0,0.6), inset 0 -1px 0 rgba(255,255,255,0.07);
-}
-.textsize-btn{background:linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03)) !important;
-  box-shadow:0 5px 10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.18) !important;border-color:rgba(255,255,255,0.14) !important;}
-.theme-col .theme-btn.on,.textsize-btn.on{
-  background:linear-gradient(180deg, rgba(var(--gold-rgb),0.30), rgba(var(--gold-rgb),0.12)) !important;border-color:var(--gold) !important;
-  box-shadow:0 5px 12px rgba(0,0,0,0.45), 0 0 14px rgba(var(--gold-rgb),0.35), inset 0 1px 0 rgba(255,255,255,0.18) !important;
-}
-
 /* ---------- Buttons and text boxes ---------- */
 .btn-primary{
   background:linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.15) 100%), var(--gold) !important;
@@ -299,9 +272,7 @@ body.pad-mode .now-playing:has(.np-info.pad-focus){border-color:var(--gold);box-
 .year-revised{position:absolute;top:2px;right:4px;min-width:18px;height:18px;line-height:20px;border-radius:9px;font-weight:700;font-size:0.9rem;
   color:#0b0b14;background:var(--teal);box-shadow:0 2px 6px rgba(0,0,0,0.5);pointer-events:none;}
 
-/* Data window: the Saved guides and manuals button, drawn like the import button */
-.data-line-btn{width:100%;background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:var(--radius);
-  font-family:var(--font-mono);font-weight:700;font-size:0.8125rem;cursor:pointer;padding:11px 20px;}
+/* Menu, Data: the Delete buttons of saved guides and manuals */
 .saved-del{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:var(--radius);cursor:pointer;font-family:var(--font-mono);}
 
 /* Five tabs: on a phone they share the row evenly with a little less padding, so GotM fits beside Beaten */

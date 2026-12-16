@@ -86,14 +86,23 @@ async function raFetchOnce(endpoint, params, background){
   const workerQs = new URLSearchParams({ u: creds.username, ...params });
 
   async function validate(label, res){
+    // RetroAchievements answers 401 for a wrong key, and 422 or 404 for a username it doesn't have.
+    const noSuchUser = res.status === 422 || (res.status === 404 && endpoint === 'API_GetUserProfile.php');
+    if(noSuchUser && (label === 'direct' || label === 'worker')){
+      const err = new Error('RetroAchievements has no account with this username.');
+      err.authFailure = true;
+      err.loginRefused = true;
+      throw err;
+    }
     if(res.status === 401 || res.status === 403){
       if(label === 'direct' || label === 'worker'){
         // Direct and our own Worker both reach RetroAchievements server-to-server
         // with nothing in between to misattribute a 401/403 to, a public proxy
         // returning 401/403 is often the proxy's own auth wall, not RA's, so only
         // these two are trusted as a real signal from RetroAchievements itself.
-        const err = new Error('RetroAchievements rejected the username or API key (HTTP ' + res.status + ').');
+        const err = new Error(res.status === 401 ? "RetroAchievements didn't accept this Web API key." : 'RetroAchievements turned the request away (HTTP 403).');
         err.authFailure = true;
+        err.loginRefused = res.status === 401; // a 403 can come from a filter in between, so it says nothing about the login
         throw err;
       }
       throw new Error(`${label}: HTTP ${res.status} (likely the proxy, not RetroAchievements)`);
@@ -223,8 +232,7 @@ async function loadStatsMode(){
   return 'casual';
 }
 function applyStatsModeLabel(){
-  const btn = document.getElementById('btn-hardcore-toggle');
-  if(btn) btn.textContent = statsMode === 'hardcore' ? 'Switch to Casual Mode' : 'Switch to Hardcore Mode';
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === statsMode));
 }
 
 // Playtime: RA reports UserTotalPlaytime (seconds) in the GetGameInfoAndUserProgress

@@ -38,23 +38,23 @@ Play some games with us.
 
 ### Other things
 
-- Text size controls, under Display Options in the menu.
-- Themes, under Display Options: Retro (the original look), Nintendo, Playstation and Xbox. Each one changes the colours, the font and the logo in the header. The Game Log Tracker logo is drawn larger in Retro so it matches the console logos.
-- Controller support. Plug in or pair a gamepad and press a button: the D-pad or left stick moves a highlight, A confirms, B goes back, the right stick scrolls, Select opens the menu, Y (the left button) refreshes, L1 / R1 change console and L2 / R2 change tab. Past the last console or tab it wraps around to the first. Touch still works and hides the highlight. A and B can be swapped under Gamepad Config in the menu. It works with gamepads and with handhelds whose controls arrive as arrow keys, Enter and Esc, and the page has to be in front.
-- An optional clock and battery readout at the top of every screen, turned on under Display Options in the menu. The battery shows as four pixel hearts that empty as it drops to 75, 50, 25 and 5 percent, with the time next to them. It needs Chrome or Edge on Android or Linux, because other browsers don't let sites read the battery. It's off by default.
-- Standalone mode, under Display Options in the menu, keeps your phone's system bars visible instead of going fullscreen. It's off by default, so the app opens fullscreen on the first tap.
+- A full-screen menu. Its sections (Display, RetroAchievements, Controller, Data, Social and About) are on the left and the one you pick is on the right. On a phone the sections are a list and each one opens from there. The phone's Back button steps back through it.
+- Text size controls, under Display in the menu.
+- Themes, under Display: Retro (the original look), Nintendo, Playstation and Xbox. Each one changes the colours, the font and the logo in the header. The Game Log Tracker logo is drawn larger in Retro so it matches the console logos.
+- Controller support. Plug in or pair a gamepad and press a button: the D-pad or left stick moves a highlight, A confirms, B goes back, the right stick scrolls, Select opens the menu (L1 / R1 step through its sections), X (the left button) refreshes, Y (the top button) searches, L1 / R1 change console and L2 / R2 change tab. Past the last console or tab it wraps around to the first. Touch still works and hides the highlight. A and B can be swapped under Controller in the menu. It works with gamepads and with handhelds whose controls arrive as arrow keys, Enter and Esc, and the page has to be in front.
+- An optional clock and battery readout at the top of every screen, turned on under Display in the menu (Clock/Battery Display). The battery shows as four pixel hearts that empty as it drops to 75, 50, 25 and 5 percent, with the time next to them. It needs Chrome or Edge on Android or Linux, because other browsers don't let sites read the battery. It's off by default.
+- Standalone mode, under Display in the menu, keeps your phone's system bars visible instead of going fullscreen. It's off by default, so the app opens fullscreen on the first tap.
 - Pull down to refresh, on a game's profile too. Sections you had open stay open.
 - The Back button and back gesture inside a game profile close the open section first, then the profile, instead of leaving the app. Only one section is open at a time.
-- About, at the bottom of the menu, has the app version, links to GitHub and Discord, a contact email and credits.
+- About, in the menu, has the app version, links to the changelog, GitHub and Discord, a contact email, and a Credits and licences page.
 - Swipe left or right on a game's profile to go back to the screen you opened it from.
 - Drag to scroll the system chips with a mouse.
 - Reorder and rename the console tabs. Hold a tab in Game Library or Backlog, drag a tab to move it, tap it to rename it (with a Reset to go back to the original name), and press the teal OK button to finish. Game Library and Backlog share one order, and Beaten uses your names. They're remembered.
-- Only one menu section is open at a time, and the one you open scrolls to the top.
 - Install prompt on browsers that support it, and a short "Add to Home Screen" hint on iOS.
 
 ## Getting started
 
-Open the app, go to the menu and choose Connect RA. Enter your RetroAchievements username and Web API key. You can find the key on RA under Control Panel, then Keys.
+Open the app and tap Connect (it's also in the menu, under RetroAchievements). Enter your RetroAchievements username and Web API key. The button beside the key box pastes it. You can find the key on RA under Control Panel, then Keys.
 
 Ratings, game details and adding games from systems RA doesn't track use IGDB through my Worker, so there's no key to enter.
 
@@ -62,7 +62,7 @@ Ratings, game details and adding games from systems RA doesn't track use IGDB th
 
 Everything is stored in your browser using IndexedDB, and the app asks the browser to keep it from being cleared. Your RA login, added games, cached playtime, custom achievement orders, imported guides and saved videos all live there.
 
-Nothing syncs between devices. If you switch browsers or devices, or clear the site's data, it won't come with you unless you back it up first. Menu, then Data, then Export downloads a .json file, and Import loads it on another device. The backup includes your API keys, so treat the file like a password.
+Nothing syncs between devices. If you switch browsers or devices, or clear the site's data, it won't come with you unless you back it up first. Menu, then Data, then Download saves a .json file, and Load a file brings it in on another device. The backup includes your API keys, so treat the file like a password.
 
 ## Privacy and where your requests go
 
