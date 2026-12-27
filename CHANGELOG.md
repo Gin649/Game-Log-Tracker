@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.5.5
+
+### Fixed
+- In Tiles, the page could jump to the top of the Library while you were scrolled down, when the first game on screen was one you had just played.
+
 ## v2.1.5.4
 
 Brought over from the Android app (v1.4.6 to v1.5.4).

@@ -1062,17 +1062,28 @@ function setGamesHtml(wrap, html){
   if(back) back();
 }
 // New tiles don't have their real heights until they are near the screen, so when the same list is drawn again with
-// something changed (a playtime that came in), the page would move under you. This remembers the first game on screen
-// and gives back a function that puts it where it was.
+// something changed (a playtime that came in), the page would move under you. This remembers where the first games on
+// screen are and gives back a function that puts them there again. A few games are remembered, since one of them may
+// have just moved to Recently played or been removed: the page follows the one that moved least.
 function holdTilePlace(wrap){
   const box = wrap.getBoundingClientRect();
   if(!box.height || box.top >= 0 || !wrap.querySelector('.tile-grid')) return null; // not on screen, or at its top
-  const tile = Array.from(wrap.querySelectorAll('.tile-grid .cart')).find(t => t.getBoundingClientRect().bottom > 0);
-  if(!tile) return null;
-  const id = tile.getAttribute('data-game-id'), top = tile.getBoundingClientRect().top;
+  const seen = [];
+  for(const t of wrap.querySelectorAll('.tile-grid .cart')){
+    const r = t.getBoundingClientRect();
+    if(r.bottom <= 0) continue;
+    seen.push({ id: t.getAttribute('data-game-id'), top: r.top });
+    if(seen.length === 4) break;
+  }
   return () => {
-    const now = wrap.querySelector(`.tile-grid .cart[data-game-id="${id}"]`);
-    if(now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
+    let shift = null;
+    seen.forEach(s => {
+      const now = wrap.querySelector(`.tile-grid .cart[data-game-id="${s.id}"]`);
+      if(!now) return;
+      const d = now.getBoundingClientRect().top - s.top;
+      if(shift === null || Math.abs(d) < Math.abs(shift)) shift = d;
+    });
+    if(shift) window.scrollBy({ top: shift, behavior: 'instant' });
   };
 }
 
