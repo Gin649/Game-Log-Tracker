@@ -2,6 +2,36 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.5.4
+
+Brought over from the Android app (v1.4.6 to v1.5.4).
+
+### Added
+- Games that are on RetroAchievements but have no achievements yet (they show 0/? in their profile) now have Now Playing and Mark as beaten, like games that aren't on RetroAchievements. A game you mark beaten shows as Beaten in your Library, on the Beaten tab and on Game of the Month cards. If RetroAchievements adds a set for it later, its own beat takes over and yours shows as a note in the profile.
+- A Game of the Month pick that isn't on RetroAchievements now matches your copy of the game when RetroAchievements lists it with no achievements, so its card shows In progress or Beaten.
+
+### Changed
+- Tapping the Achievements card at the top of a game profile opens the achievements list full screen.
+- View Achievements and View Beaten Achievements open full screen instead of as a drop-down, titled "Achievements" and "Beaten Achievements".
+- The app starts with much less to read: it no longer goes through all your saved data before your games show, and guides and manuals are loaded just after the first screen appears.
+- Switching between Game Library, Backlog and Beaten is quicker, and so is every update: only the list you're looking at is drawn, and the others are kept ready while the app is idle.
+- Game profiles open faster. The top of the profile (cover, title, progress and playtime) shows straight away and the sections below fill in a moment later. Resting the controller on a game for a moment also gets its profile ready.
+- Big tile lists and the Beaten tab open and scroll more smoothly, since games that are off screen aren't drawn until you scroll near them.
+- Moving through a long Library with the controller responds quicker.
+
+### Fixed
+- Games not on RetroAchievements could be added to the Backlog more than once. Add Game now shows a game you already have as "in Backlog" or "in Library" for the console picked, and it can't be added again (the same game can still be added on another console). Game of the Month cards and "Also on" in Game Details won't add a second copy either.
+- In the Library, games whose playtime hasn't been looked up yet show "—" instead of a loading bar that never finished. Their playtime appears when you open the game or sort by Playtime.
+- If your username had been typed with different capitals, your playtime at the moment you beat a game could be left behind under the old name. It's now moved over when the app starts.
+- Neo Geo AES and Neo Geo MVS games showed as separate consoles; they're now all under Neo Geo on the console bar and in Arrange Consoles.
+- The Arrange Consoles heading and Done button could be behind the clock and battery line, or the notch, at the top of the screen.
+- After importing a backup from the Android app, games not on RetroAchievements could show no cover when it came from that device's own files. A cover is now looked up for them here, and the saved one is kept for the device it came from.
+- The phone's Back button left an empty screen when a section of a game profile was open full screen. It now leaves full screen.
+
+### Not brought over
+- The Controls card, console boot screens, the BIOS line, default ROMs, the new emulators and the changes to Get from PC, ports, Google Drive Sync, Dim Bottom Screen, the Home button and the Help guide: they need the Android app or are about it.
+- Neo Geo games split out of Arcade, and tiles as the starting view: the first needs the Android app's list of Neo Geo games, and the web app has no Cart view.
+
 ## v2.1.5.3
 
 Brought over from the Android app (v1.4.5).

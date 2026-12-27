@@ -22,7 +22,7 @@
   // Everything on the page that can be activated. The first group is natively interactive; the
   // second group is the app's own clickable rows and cards (they are plain divs / table rows).
   const CLICKABLE = [
-    'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
+    'a[href]', 'button:not(.tile-remove)', 'input', 'select', 'textarea', 'summary',
     '[tabindex]', '[role="button"]', '[role="switch"]',
     '.cart', '.unlock', '.year-item', '.subset-head', '.ag-result', '.soc-row',
     '.lib-table th[data-key]', '.lib-table tbody tr:not(.lib-sec)', '.modal-art',
@@ -116,11 +116,21 @@
     if(sc === window) window.scrollBy({ top: dy, behavior }); else sc.scrollBy({ top: dy, behavior });
   }
 
-  function candidates(root){
+  // near: only what is within about a screen and a half above or below this element. A Library of hundreds of games has
+  // thousands of things to go through, and where the highlight can go next is almost always close by (see nextFrom).
+  function candidates(root, near){
     const out = [];
+    let from = -Infinity, to = Infinity;
+    if(near){
+      const c = near.getBoundingClientRect(), reach = Math.max(400, window.innerHeight * 1.5);
+      from = c.top - reach; to = c.bottom + reach;
+    }
     // With the header on the top screen, its hidden copy here is only reachable through the menu.
     const skipHeader = root === document.body && document.documentElement.classList.contains('top-panel');
     root.querySelectorAll(CLICKABLE).forEach(el => {
+      const r = el.getBoundingClientRect();
+      if(r.width <= 0 || r.height <= 0) return; // on a tab that isn't open, or hidden
+      if(r.bottom < from || r.top > to) return;
       if(skipHeader && el.closest('.brand')) return;
       if(el.disabled || el.getAttribute('aria-disabled') === 'true') return;
       if(el.getAttribute('tabindex') === '-1') return;
@@ -128,8 +138,6 @@
       if(el.closest('.mo-closing')) return; // a window fading away as it closes (motion.js)
       if(el.matches('.tile-remove')) return; // a tile's ✕ is for touch only
       if(el.matches('.ag-result .ag-checkbox')) return; // a search result's tick box: B on the row ticks it
-      const r = el.getBoundingClientRect();
-      if(r.width <= 0 || r.height <= 0) return;
       out.push({ el, r });
     });
     return out;
@@ -172,6 +180,7 @@
     focusSig = signature(el);
     el.classList.add('pad-focus');
     memory.set(getRoot(), el);
+    if(typeof warmGameProfileSoon === 'function') warmGameProfileSoon(el);
     const o = opts || {};
     if(!o.noScroll){
       // Something taller than the room under the pinned heading (a big game tile) can be left with its top under the
@@ -332,6 +341,21 @@
     return best;
   }
 
+  // Where a press goes from here: what is close by is looked at first, and the whole page only when that isn't enough.
+  function nextFrom(cur, dir){
+    const root = getRoot();
+    const look = (near) => pick(cur, dir, candidates(root, near).filter(i => !i.el.matches('.manual-remove')));
+    const next = look(cur);
+    if(!next) return look(null);
+    // Pinned things (the headings, the search bar) come after everything else in the tab on the way up, and before it
+    // from another pinned thing (see pick). So when the choice went the other way, something further off may come first.
+    const curPinned = !!cur.closest(PINNED), nextPinned = !!next.closest(PINNED);
+    const panel = cur.closest('.tab-panel');
+    const farther = curPinned ? (dir === 'up' || dir === 'down') && !nextPinned
+      : dir === 'up' && panel && (nextPinned || !panel.contains(next));
+    return farther ? look(null) : next;
+  }
+
   function move(dir){
     const ae = document.activeElement;
     if(isTextField(ae)){
@@ -394,8 +418,7 @@
       if(th) setFocus(th);
       return;
     }
-    const list = candidates(getRoot()).filter(i => !i.el.matches('.manual-remove'));
-    let next = pick(from, dir, list);
+    let next = nextFrom(from, dir);
     if(next && (dir === 'up' || dir === 'down')){
       // Entering a row of headings or filters lands on the one you are on: the Game heading, the current
       // console, the current tab.

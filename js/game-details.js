@@ -250,7 +250,7 @@ function renderGameDetails(wrap, stats, description, aboutOnly, ctx, mine, igdb)
     img.src = url;
   });
   const manualSlot = wrap.querySelector('.gd-manual-slot');
-  if(manualSlot) addManualSection(manualSlot, ctx);
+  if(manualSlot) afterProfileExtras(null, null, () => { if(manualSlot.isConnected) addManualSection(manualSlot, ctx); }); // manuals.js may still be on its way
   gdAlsoOn(wrap, ctx);
   if(series) gdSeries(wrap, series);
 }

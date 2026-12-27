@@ -73,13 +73,31 @@ if(!window.storage){
     },
     // Not part of the standard interface, used only by the Data export/
     // import feature to work with the whole store at once.
-    _getAllRaw: async () => {
+    // skip(name), when given, leaves a value out before it is read, so backups don't read every cached lookup, guide
+    // and remembered ROM only to throw them away.
+    _getAllRaw: async (skip) => {
       const db = await openIdb();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error);
+        const store = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE);
+        if(typeof skip !== 'function'){
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+          return;
+        }
+        const names = store.getAllKeys();
+        names.onerror = () => reject(names.error);
+        names.onsuccess = () => {
+          const wanted = (names.result || []).filter(k => !skip(String(k)));
+          const out = new Array(wanted.length);
+          let left = wanted.length;
+          if(!left){ resolve([]); return; }
+          wanted.forEach((k, i) => {
+            const one = store.get(k);
+            one.onsuccess = () => { out[i] = one.result; if(--left === 0) resolve(out.filter(Boolean)); };
+            one.onerror = () => reject(one.error);
+          });
+        };
       });
     },
     _putAllRaw: async (rawEntries) => {

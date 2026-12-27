@@ -65,7 +65,10 @@ async function loadPreRaInfo(){
   return preRaInfo;
 }
 function preRaFor(gameId){
-  return preRaInfo[String(gameId)] || null;
+  const p = preRaInfo[String(gameId)] || null;
+  const n = noSetMarks[String(gameId)] ? noSetPreRa(gameId) : null;
+  if(!n) return p;
+  return p ? { ...p, beaten: true, beatenDate: p.beatenDate || n.beatenDate } : n;
 }
 // Call before the hand-tracked entry g is replaced by the RetroAchievements game raGameId.
 async function rememberPreRa(raGameId, g){
@@ -82,6 +85,83 @@ async function rememberPreRa(raGameId, g){
   };
   try{ await window.storage.set(preRaKey(), JSON.stringify(preRaInfo), false); }catch(e){}
 }
+// Games RetroAchievements lists with no achievements set (shown as 0/?). RA can never report a beat for those, so you
+// tick Now Playing and Mark as beaten yourself, the same as a game that isn't on RA. Kept on its own by GameID, since
+// the game's entry comes fresh from RA each sync. Once RA makes a set for the game, its own beat takes over and a beat
+// marked here only shows as the "beaten before it was tracked" note.
+let noSetMarks = {}; // GameID -> { started, beaten, beatenDate }
+function noSetMarksKey(){
+  return `noset-marks:${creds.username.trim().toLowerCase()}`;
+}
+async function loadNoSetMarks(){
+  try{
+    const r = await window.storage.get(noSetMarksKey(), false);
+    const parsed = r && r.value ? JSON.parse(r.value) : null;
+    noSetMarks = parsed && typeof parsed === 'object' ? parsed : {};
+  }catch(e){ noSetMarks = {}; }
+  return noSetMarks;
+}
+function noSetMark(gameId){
+  return noSetMarks[String(gameId)] || null;
+}
+async function saveNoSetMark(gameId, changes){
+  const id = String(gameId);
+  const next = { ...(noSetMarks[id] || {}), ...changes };
+  if(!next.started && !next.beaten) delete noSetMarks[id];
+  else noSetMarks[id] = next;
+  try{ await window.storage.set(noSetMarksKey(), JSON.stringify(noSetMarks), false); }catch(e){}
+  if(typeof renderLibraryViews === 'function') renderLibraryViews();
+}
+// A RetroAchievements game with no achievements to earn (not one tracked by hand).
+function isNoSetGame(g){
+  return !!g && !g.customConsole && Number(g.GameID) > 0 && !(Number(g.MaxPossible) > 0);
+}
+// The library entry for a marked game, looked up only when it has a mark (most games don't).
+function markedGame(gameId){
+  if(!noSetMarks[String(gameId)]) return null;
+  return libraryData.find(x => x.GameID === Number(gameId)) || null;
+}
+// Beaten by your own mark: only while the game still has no set.
+function noSetBeaten(gameId){
+  const m = noSetMark(gameId);
+  return !!(m && m.beaten && isNoSetGame(markedGame(gameId)));
+}
+function noSetStarted(gameId){
+  const m = noSetMark(gameId);
+  return !!(m && (m.started || m.beaten) && isNoSetGame(markedGame(gameId)));
+}
+// A beat marked while there was no set, for a game that has one now: shown like a beat from before RA tracked it.
+function noSetPreRa(gameId){
+  const m = noSetMark(gameId);
+  if(!m || !m.beaten) return null;
+  const g = markedGame(gameId);
+  return g && !g.customConsole && Number(g.MaxPossible) > 0 ? { minutes: 0, beaten: true, beatenDate: m.beatenDate || null } : null;
+}
+
+// Covers for games whose saved one only the Android app can open (see artHere in ra-api.js): IGDB's cover for the game on
+// its own console. One at a time, once per start. getIgdbInfo remembers what it finds, and misses for a day.
+const coversAskedHere = new Set();
+async function findCoverHere(g){
+  const saved = [...new Set([g.ImageIcon, g.ImageBoxArt].filter(isAppOnlyArt))];
+  if(!saved.length) return '';
+  if(artHere[saved[0]]) return artHere[saved[0]];
+  const info = await getIgdbInfo(g.Title, g.ConsoleName).catch(() => null);
+  if(!info || !info.cover) return '';
+  saved.forEach(u => { artHere[u] = info.cover; });
+  try{ localStorage.setItem(ART_HERE_KEY, JSON.stringify(artHere)); }catch(e){}
+  return info.cover;
+}
+async function findCoversHere(){
+  const todo = libraryData.filter(g => !coversAskedHere.has(g.GameID) && (isAppOnlyArt(g.ImageIcon) || isAppOnlyArt(g.ImageBoxArt)));
+  if(!todo.length || navigator.onLine === false) return;
+  todo.forEach(g => coversAskedHere.add(g.GameID));
+  let found = 0;
+  for(const g of todo){
+    if(await findCoverHere(g) && ++found % 8 === 0) renderLibraryViews();
+  }
+  if(found) renderLibraryViews();
+}
+
 // The asterisk shown beside a game that was beaten before it was tracked on RetroAchievements.
 function preRaStar(gameId){
   const p = preRaFor(gameId);
@@ -129,10 +209,7 @@ function schedulePromotionFlush(){
       await savePendingRealGames([...pending.filter(g => !idsToRemove.has(g.GameID)), ...batch]);
     });
 
-    renderSystemChips();
-    renderBacklog();
-    renderLibrary();
-    renderByYear();
+    renderLibraryViews();
   }, 250);
 }
 
@@ -170,10 +247,7 @@ async function removeManualGame(gameId){
     libraryData = libraryData.filter(g => g.GameID !== gameId);
     const manual = await loadManualGames();
     await saveManualGames(manual.filter(g => g.GameID !== gameId));
-    renderSystemChips();
-    renderBacklog();
-    renderLibrary();
-    renderByYear();
+    renderLibraryViews();
   });
 }
 

@@ -34,6 +34,35 @@ async function loadGameExtended(gameId, opts){
   return data;
 }
 
+// Resting the controller on a game for a moment reads what its profile needs from this device ahead of time (its game
+// info, achievement list and playtime), so opening it is almost instant. Only what is already saved is read: nothing is
+// asked of RetroAchievements here, the profile still does that itself when it opens.
+let warmTimer = 0;
+const warmedGames = new Set();
+function warmGameProfileSoon(el){
+  clearTimeout(warmTimer);
+  const holder = el && el.closest && el.closest('[data-game-id]');
+  const id = holder ? Number(holder.getAttribute('data-game-id')) : 0;
+  if(!(id > 0) || warmedGames.has(id)) return;
+  warmTimer = setTimeout(() => { warmGameProfile(id).catch(() => {}); }, 300);
+}
+async function warmGameProfile(gameId){
+  if(warmedGames.has(gameId)) return;
+  warmedGames.add(gameId);
+  if(!gameExtendedCache[gameId]){
+    try{
+      const r = await window.storage.get(`ra-gameinfo:${gameId}`, false);
+      const parsed = r && r.value ? JSON.parse(r.value) : null;
+      if(parsed && Date.now() - parsed.ts < 7 * 24 * 60 * 60 * 1000 && !gameExtendedCache[gameId]) gameExtendedCache[gameId] = parsed.data;
+    }catch(e){}
+  }
+  if(!achievementsListCache[gameId]){
+    const stored = await readStoredAchList(gameId);
+    if(stored && !achievementsListCache[gameId]) achievementsListCache[gameId] = stored;
+  }
+  try{ await getEstimatedHours(gameId, false, true, true); }catch(e){} // savedOnly: never asks RetroAchievements
+}
+
 function findGameLocal(gameId){
   return libraryData.find(g => g.GameID === gameId) || recentGamesData.find(g => g.GameID === gameId) || null;
 }
@@ -105,43 +134,57 @@ function attachRatingLookup(gameId, title, consoleName, card){
   runLookup(false);
 }
 
-async function updateManualBeatenStatus(gameId, beaten, dateStr){
+// Saves changes to a game tracked by hand, in the library and in its saved list.
+async function updateManualGame(gameId, changes){
   return enqueueTask(async () => {
     const idx = libraryData.findIndex(g => g.GameID === gameId);
     if(idx === -1) return;
-    libraryData[idx] = { ...libraryData[idx], manualBeaten: beaten, manualBeatenDate: beaten ? dateStr : null };
-
+    libraryData[idx] = { ...libraryData[idx], ...changes };
     const manual = await loadManualGames();
     const manualIdx = manual.findIndex(g => g.GameID === gameId);
     if(manualIdx !== -1){
-      manual[manualIdx] = { ...manual[manualIdx], manualBeaten: beaten, manualBeatenDate: beaten ? dateStr : null };
+      manual[manualIdx] = { ...manual[manualIdx], ...changes };
       await saveManualGames(manual);
     }
-    renderSystemChips();
-    renderBacklog();
-    renderLibrary();
-    renderByYear();
+    renderLibraryViews();
   });
 }
-
+function updateManualBeatenStatus(gameId, beaten, dateStr){
+  return updateManualGame(gameId, { manualBeaten: beaten, manualBeatenDate: beaten ? dateStr : null });
+}
 // "Now Playing" is ticked while you're playing a non-RA game, which puts it in the library. A beaten game is in the
 // library either way, so beating it unticks Now Playing (tick it again when you replay it).
-async function updateManualStartedStatus(gameId, started){
-  return enqueueTask(async () => {
-    const idx = libraryData.findIndex(g => g.GameID === gameId);
-    if(idx === -1) return;
-    libraryData[idx] = { ...libraryData[idx], manualStarted: started };
+function updateManualStartedStatus(gameId, started){
+  return updateManualGame(gameId, { manualStarted: started });
+}
 
-    const manual = await loadManualGames();
-    const manualIdx = manual.findIndex(g => g.GameID === gameId);
-    if(manualIdx !== -1){
-      manual[manualIdx] = { ...manual[manualIdx], manualStarted: started };
-      await saveManualGames(manual);
-    }
-    renderSystemChips();
-    renderBacklog();
-    renderLibrary();
-    renderByYear();
+// Now Playing and Mark as beaten on a game RetroAchievements lists with no achievements. They work like the ones on
+// a game tracked by hand: beating it unticks Now Playing, and unticking the beat puts it back to playing.
+function wireNoSetMarks(card, gameId, statusHtml){
+  const started = card.querySelector('#noset-started-checkbox');
+  const beaten = card.querySelector('#noset-beaten-checkbox');
+  const dateWrap = card.querySelector('#noset-beaten-date-wrap');
+  const dateInput = card.querySelector('#noset-beaten-date');
+  if(!started || !beaten) return;
+  const refresh = () => {
+    const el = card.querySelector('#noset-status-val');
+    if(el) el.innerHTML = statusHtml();
+  };
+  started.addEventListener('change', async () => {
+    await saveNoSetMark(gameId, { started: started.checked });
+    refresh();
+  });
+  beaten.addEventListener('change', async () => {
+    dateWrap.style.display = beaten.checked ? 'block' : 'none';
+    if(beaten.checked && !dateInput.value) dateInput.value = playLogToday(); // today here, not in UTC
+    started.checked = !beaten.checked;
+    await saveNoSetMark(gameId, { started: !beaten.checked, beaten: beaten.checked, beatenDate: beaten.checked ? (dateInput.value || null) : null });
+    refresh();
+  });
+  dateInput.addEventListener('change', async () => {
+    if(!beaten.checked) return;
+    await saveNoSetMark(gameId, { beatenDate: dateInput.value || null });
+    refresh();
   });
 }
 
@@ -217,6 +260,15 @@ function renderCustomGameModal(gameId, local, card){
   card.querySelector('.modal-art').src = boxArt;
   card.dataset.gameId = gameId;
   upgradeBoxArt(card, gameId, local.Title, local.ConsoleName);
+  // its saved cover only opens in the Android app: find one for here
+  if(!boxArt && isAppOnlyArt(local.ImageBoxArt || local.ImageIcon)){
+    findCoverHere(local).then(url => {
+      const art = card.querySelector('.modal-art');
+      if(!url || !art || card.dataset.gameId !== String(gameId)) return;
+      card.dataset.boxOriginal = url;
+      if(!art.getAttribute('src')) art.src = url;
+    }).catch(() => {});
+  }
 
   let releasedLabel = '—';
   if(local.released){
@@ -360,7 +412,7 @@ function renderCustomGameModal(gameId, local, card){
   attachRatingLookup(gameId, local.Title, local.ConsoleName, card);
   setupGameDetailsUI(gameId, local.Title, card, { aboutOnly: true, consoleName: local.ConsoleName, developer: local.developer,
     publisher: local.publisher, genre: local.genre, released: releasedLabel });
-  setupGameGuideUI(gameId, local.Title, card, local.ConsoleID);
+  afterProfileExtras(card, gameId, () => setupGameGuideUI(gameId, local.Title, card, local.ConsoleID));
   setupCheatsUI(gameId, local.Title, card, local.ConsoleName);
   setupWalkthroughUI(gameId, local.Title, card, local.ConsoleName);
   setupLinkRaUI(gameId, local, card);
@@ -482,6 +534,7 @@ window.addEventListener('popstate', () => {
 // Back closes the open section (achievements, guide, ROM hacks...) before it closes the profile.
 // Returns true if a section was open.
 function closeOpenProfileSection(){
+  if(window.glFsExit && window.glFsExit()) return true; // one shown full screen leaves full screen first
   const open = $('#modal-card').querySelectorAll('.btn-view-achievements.open');
   if(!open.length) return false;
   open[open.length - 1].click();
@@ -573,6 +626,15 @@ async function openGameModal(gameId, opts){
     ? formatBeatenDate(parseRADate(local.HighestAwardDate)) : '';
 
   const preRa = preRaFor(gameId); // what it had while it was tracked by hand, if it ever was
+  // RA lists the game but has no achievements for it, so it can never report a beat: you mark it yourself
+  const noSet = !totalAch && !!local && !local.customConsole;
+  const mark = (noSet && noSetMark(gameId)) || {};
+  const noSetStatus = () => {
+    const m = noSetMark(gameId) || {};
+    if(m.beaten) return heroStatusHtml('Beaten', '', formatManualBeatenDate(m.beatenDate));
+    const played = m.started || !local.manual || Number(estHoursCache[gameId] && estHoursCache[gameId].hours) > 0;
+    return heroStatusHtml(played ? 'In progress' : 'Not started', 'muted');
+  };
   const raUrl = `https://retroachievements.org/game/${gameId}`;
   const hltbUrl = `https://howlongtobeat.com/?q=${encodeURIComponent(title)}`;
 
@@ -581,16 +643,16 @@ async function openGameModal(gameId, opts){
   upgradeBoxArt(card, gameId, title, console_);
   card.querySelector('.modal-body').innerHTML = `
       ${profileHeroHtml({
-        title, console: console_,
-        statusHtml: (() => {
-          const award = awardInfo(awardKind);
+        title, console: console_, statusId: noSet ? 'noset-status-val' : '',
+        statusHtml: noSet ? noSetStatus() : (() => {
+          const award = awardInfo(awardKind, gameId);
           if(award) return heroStatusHtml(award.label, award.cls === 'pill-gold' ? 'gold' : '', raBeatenDateLabel, preRaStar(gameId));
           // played counts too: a game in the Library (not the Backlog) is one RetroAchievements has seen you play,
           // even with no achievements yet
           const played = earned || (local && !local.manual) || Number(estHoursCache[gameId] && estHoursCache[gameId].hours) > 0;
           return heroStatusHtml(played ? 'In progress' : 'Not started', 'muted', '', preRaStar(gameId));
         })(),
-        leftStat: `<div class="gp-stat"><div class="gp-k gp-krow"><span>Achievements</span><span class="gp-pct">${pct}%</span></div>
+        leftStat: `<div class="gp-stat gp-stat-ach" id="modal-ach-stat" role="button" tabindex="0" aria-label="Open achievements full screen"><div class="gp-k gp-krow"><span>Achievements</span><span class="gp-pct">${pct}%</span></div>
           <div><span class="gp-big">${earned}/${totalAch || '?'}</span></div>
           <div class="gp-bar"><b style="width:${pct}%"></b></div></div>`,
         rightStat: `<div class="gp-stat"><div class="gp-k" id="modal-playtime-label">${est && est.real ? 'Playtime' : (est && est.beaten ? 'Time to beat' : 'Est. playtime')}</div>
@@ -605,13 +667,32 @@ async function openGameModal(gameId, opts){
         ${preRa.beaten ? `<div class="row pre-ra-note"><span>* Beaten${formatManualBeatenDate(preRa.beatenDate) ? ' on ' + formatManualBeatenDate(preRa.beatenDate) : ''}, before it was tracked on RetroAchievements.</span></div>` : ''}
       </div>` : ''}
 
+      ${noSet ? `
+      <div class="field" style="text-align:left;margin-bottom:14px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit; font-size:0.8125rem; color:var(--text);">
+          <input type="checkbox" id="noset-started-checkbox" ${mark.started ? 'checked' : ''} style="width:16px;height:16px;">
+          <span>Now Playing</span>
+        </label>
+      </div>
+      <div class="field" style="text-align:left;margin-bottom:14px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit; font-size:0.8125rem; color:var(--text);">
+          <input type="checkbox" id="noset-beaten-checkbox" ${mark.beaten ? 'checked' : ''} style="width:16px;height:16px;">
+          <span>Mark as beaten</span>
+        </label>
+        <div id="noset-beaten-date-wrap" style="margin-top:10px; ${mark.beaten ? '' : 'display:none;'}">
+          <label>Date beaten</label>
+          <input type="date" id="noset-beaten-date" value="${esc(mark.beatenDate || '')}">
+        </div>
+      </div>
+      ` : ''}
+
       <button class="btn-view-achievements" id="modal-details-btn"><span class="arrow">▸</span> Game Details<span class="fs-expand" role="button" tabindex="-1" aria-label="Full screen" title="Full screen"></span></button>
       <div class="gd-wrap" id="modal-details" style="display:none;"></div>
 
-      <button class="btn-view-achievements" id="modal-view-ach-btn"><span class="arrow">▸</span> View Achievements<span class="fs-expand" role="button" tabindex="-1" aria-label="Full screen" title="Full screen"></span></button>
+      <button class="btn-view-achievements" id="modal-view-ach-btn"><span class="arrow">▸</span> View Achievements</button>
       <div class="achievements-list" id="modal-achievements" style="display:none;"></div>
 
-      <button class="btn-view-achievements" id="modal-view-beaten-ach-btn"><span class="arrow">▸</span> View Beaten Achievements<span class="fs-expand" role="button" tabindex="-1" aria-label="Full screen" title="Full screen"></span></button>
+      <button class="btn-view-achievements" id="modal-view-beaten-ach-btn"><span class="arrow">▸</span> View Beaten Achievements</button>
       <div class="achievements-list" id="modal-beaten-achievements" style="display:none;"></div>
 
       <button class="btn-view-achievements" id="modal-subsets-btn" style="display:none;"><span class="arrow">▸</span> Subsets</button>
@@ -644,6 +725,7 @@ async function openGameModal(gameId, opts){
     `;
 
   placeHeroCover(card);
+  if(noSet) wireNoSetMarks(card, gameId, noSetStatus);
   // no achievements yet: a set may be being made for it (claims.js)
   if(!totalAch && typeof showSetInDevelopment === 'function') showSetInDevelopment(card, { raId: gameId, title, console: console_ });
   // "Currently playing" and where you are in the game, when it's the one you're playing (now-playing.js)
@@ -656,7 +738,7 @@ async function openGameModal(gameId, opts){
       const labelEl = card.querySelector('#modal-playtime-label');
       if(valEl) valEl.textContent = formatDuration(fresh);
       if(labelEl) labelEl.textContent = fresh.real ? 'Playtime' : (fresh.beaten ? 'Time to beat' : 'Est. playtime');
-      try{ renderLibrary(); }catch(e){ /* non-fatal */ }
+      try{ libraryChanged(); }catch(e){ /* non-fatal */ }
     }).catch(() => {});
   }
   const ptRefreshBtn = card.querySelector('#modal-playtime-refresh');
@@ -673,7 +755,7 @@ async function openGameModal(gameId, opts){
         if(labelEl) labelEl.textContent = fresh.real ? 'Playtime' : (fresh.beaten ? 'Time to beat' : 'Est. playtime');
         // Keep the recent-games/library views in sync with the fresh value too.
         renderRecentGames(recentGamesData);
-        try{ renderLibrary(); }catch(e){ /* non-fatal */ }
+        try{ libraryChanged(); }catch(e){ /* non-fatal */ }
       }catch(e){
         console.error('Manual playtime refresh failed:', e);
       }finally{
@@ -685,10 +767,16 @@ async function openGameModal(gameId, opts){
     });
   }
 
+  // The top of the profile (cover, title, progress, playtime) is on the page now. It is drawn before the sections
+  // further down are set up, so the profile shows at once and the rest fills in a moment later. A page in the
+  // background isn't drawn, so it doesn't wait for that.
+  if(!document.hidden) await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 250); });
+  if(card.dataset.gameId !== String(gameId)) return; // another game was opened meanwhile
+
   attachRatingLookup(gameId, title, console_, card);
   setupGameDetailsUI(gameId, title, card, { consoleName: console_, consoleId: ext.ConsoleID || (local && local.ConsoleID), developer, publisher, genre,
     released: releasedLabel, players: Number(ext.NumDistinctPlayers || ext.NumDistinctPlayersCasual || 0) || null });
-  setupGameGuideUI(gameId, title, card, ext.ConsoleID || (local && local.ConsoleID));
+  afterProfileExtras(card, gameId, () => setupGameGuideUI(gameId, title, card, ext.ConsoleID || (local && local.ConsoleID)));
   setupCheatsUI(gameId, title, card, console_);
   setupWalkthroughUI(gameId, title, card, console_);
   if(isCartridgeConsole(console_)) openRomPatchUI(gameId, title, card, console_);
@@ -720,6 +808,12 @@ async function openGameModal(gameId, opts){
       }
     }
   });
+
+  // Tapping the Achievements card at the top opens the achievements list straight to full screen.
+  const achStat = card.querySelector('#modal-ach-stat');
+  if(achStat){
+    achStat.addEventListener('click', () => achBtn.click()); // the bar itself goes full screen (fullscreen-panels.js)
+  }
 
   const beatenAchBtn = card.querySelector('#modal-view-beaten-ach-btn');
   const beatenAchWrap = card.querySelector('#modal-beaten-achievements');
@@ -760,7 +854,7 @@ function closeGameModal(opts){
   openBeatenAchievementsGameId = null;
   clearSubsetPanels();
   stopWalkthroughPlayers();
-  closeGuideReader();
+  if(typeof closeGuideReader === 'function') closeGuideReader(); // guides.js is read a few seconds after start
   // Closed by something other than Back: drop the history entry the open added. (opts is an
   // event object when this is used directly as a click handler, which has no fromHistory.)
   if(profileHistoryPushed && !(opts && opts.fromHistory === true)){
@@ -1011,21 +1105,7 @@ function isCartridgeConsole(consoleName){
   return !denylist.some(d => n.includes(d));
 }
 
-// The patcher itself (rom-patcher.js) is only read in when a profile that can use it is opened.
-// It is still kept for offline use with the rest of the app (sw.js).
-const lazyScripts = {};
-function loadScriptOnce(src){
-  if(!lazyScripts[src]){
-    lazyScripts[src] = new Promise((resolve, reject) => {
-      const tag = document.createElement('script');
-      tag.src = src;
-      tag.onload = () => resolve();
-      tag.onerror = () => { delete lazyScripts[src]; tag.remove(); reject(new Error('Could not load ' + src)); };
-      document.body.appendChild(tag);
-    });
-  }
-  return lazyScripts[src];
-}
+// The patcher itself (rom-patcher.js) is only read in when a profile that can use it is opened (lazy.js).
 function openRomPatchUI(gameId, title, card, consoleName){
   loadScriptOnce('js/rom-patcher.js')
     .then(() => { if(card.isConnected) setupRomPatchUI(gameId, title, card, consoleName); })

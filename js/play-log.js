@@ -55,10 +55,7 @@ async function savePlayLog(gameId, sessions){
       manual[mi] = { ...manual[mi], ...patch };
       await saveManualGames(manual);
     }
-    renderSystemChips();
-    renderBacklog();
-    renderLibrary();
-    renderByYear();
+    renderLibraryViews();
     try{ renderRecentGames(recentGamesData); }catch(e){}
   });
 }

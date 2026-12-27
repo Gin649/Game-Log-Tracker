@@ -7,7 +7,7 @@ function showData(){
 
 // About
 // Bump this every release, together with CACHE_NAME in sw.js.
-const APP_VERSION = '2.1.5.3';
+const APP_VERSION = '2.1.5.4';
 function showAbout(){
   $('#about-version').textContent = APP_VERSION;
 }
@@ -65,10 +65,14 @@ function isSavedLookup(e){
   try{ const o = JSON.parse(v); return !!o && typeof o.ts === 'number'; }catch(err){ return false; }
 }
 
+// Names a backup never holds, so they aren't read at all.
+function leftOutOfBackups(rawKey){
+  return isRebuildableCache(rawKey) || isRememberedRom(rawKey) || isImportedGuide(rawKey);
+}
+
 async function exportLocalData(){
-  const all = await window.storage._getAllRaw(); // [{key, value}, ...]
-  const entries = all.filter(e => !isRebuildableCache(String(e.key)) && !isRememberedRom(String(e.key))
-    && !isImportedGuide(String(e.key)) && !isSavedLookup(e));
+  const all = await window.storage._getAllRaw(leftOutOfBackups); // [{key, value}, ...]
+  const entries = all.filter(e => !isSavedLookup(e));
   const payload = {
     app: 'Game Log Tracker',
     exportedAt: new Date().toISOString(),

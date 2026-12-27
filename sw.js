@@ -4,7 +4,7 @@
 // keeps serving its own files, so old and new code never mix.
 
 const CACHE_PREFIX = 'gl-tracker-';
-const CACHE_NAME = CACHE_PREFIX + 'v207';
+const CACHE_NAME = CACHE_PREFIX + 'v208';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const ASSETS_TO_CACHE = [
   './fonts/SpaceMono-700.woff',
   './js/bootstrap.js',
   './js/storage.js',
+  './js/lazy.js',
   './js/install.js',
   './js/state.js',
   './js/ra-api.js',

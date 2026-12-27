@@ -34,6 +34,7 @@
       g.classList.add('cols-' + n);
       g.style.setProperty('--tile-cols', n);
     });
+    guessOpenTileHeight();
     try{ applyGameViewButtons(); }catch(e){}
     return true;
   }

@@ -75,9 +75,9 @@ function moveEntryWithoutKeys(e){
 }
 
 async function buildMoveFile(){
-  const all = await window.storage._getAllRaw();
+  const all = await window.storage._getAllRaw(leftOutOfBackups);
   const entries = all
-    .filter(e => !isRebuildableCache(String(e.key)) && !isRememberedRom(String(e.key)) && !isImportedGuide(String(e.key)) && !isSavedLookup(e))
+    .filter(e => !isSavedLookup(e))
     .map(moveEntryWithoutKeys)
     .filter(Boolean);
   return { app: 'Game Log Tracker', exportedAt: new Date().toISOString(), version: 1, moveToApk: true, fromWebApp: APP_VERSION, entries };

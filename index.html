@@ -14,6 +14,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Log">
 <script src="js/bootstrap.js"></script>
+<!-- Opens the connection to the app's Worker while the page loads, so the first request doesn't wait for it -->
+<link rel="preconnect" href="https://ra-proxy.gin649.workers.dev" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/float.css">
 <link rel="stylesheet" href="css/menu.css">
@@ -336,6 +338,7 @@
 
 <!-- order matters: each script uses globals from the ones above it -->
 <script src="js/storage.js"></script>
+<script src="js/lazy.js"></script>
 <script src="js/install.js"></script>
 <script src="js/state.js"></script>
 <script src="js/ra-api.js"></script>
@@ -349,7 +352,6 @@
 <script src="js/igdb.js"></script>
 <script src="js/console-logos.js"></script>
 <script src="js/views.js"></script>
-<script src="js/manuals.js"></script>
 <script src="js/game-details.js"></script>
 <script src="js/box-art-pick.js"></script>
 <script src="js/play-log.js"></script>
@@ -376,8 +378,6 @@
 <script src="js/gamepad-browser.js"></script>
 <script src="js/startup.js"></script>
 <script src="js/motion.js"></script>
-<script src="js/guides.js"></script>
-<script src="js/ra-guides.js"></script>
 
 </body>
 </html>

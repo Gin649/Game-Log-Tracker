@@ -70,8 +70,10 @@ function awardCountsInMode(kind){
 }
 
 // Label and color class for a game's award in the current mode, or null when it has none.
-function awardInfo(kind){
-  if(!awardCountsInMode(kind)) return null;
+// gameId (optional): one of your own games, so a game RetroAchievements has no achievements for shows as Beaten once you
+// mark it (noSetBeaten in manual-games.js).
+function awardInfo(kind, gameId){
+  if(!awardCountsInMode(kind)) return gameId != null && noSetBeaten(gameId) ? { label: 'Beaten', cls: 'pill-teal' } : null;
   if(statsMode === 'hardcore'){
     return kind === 'mastered'
       ? { label: 'Mastered', cls: 'pill-gold' }
@@ -82,8 +84,8 @@ function awardInfo(kind){
     : { label: 'Beaten', cls: 'pill-teal' };
 }
 
-function awardPill(kind){
-  const info = awardInfo(kind);
+function awardPill(kind, gameId){
+  const info = awardInfo(kind, gameId);
   if(!info) return '<span class="pill pill-muted">In progress</span>';
   return `<span class="pill ${info.cls}">${info.label}</span>`;
 }
@@ -185,10 +187,10 @@ function renderRecentGames(games){
       ? (logMin ? `<span class="val" style="color:var(--gold)">${playLogTime(logMin)}</span>` : '')
       : est
       ? `<span class="val" style="color:var(--gold)">${est.real ? '' : '≈ '}${formatDuration(est)}</span>`
-      : '<span class="pt-pending" title="Loading playtime…"></span>';
+      : PT_PENDING_HTML;
     // Beaten / Mastered label on the corner of the box art
     const lib = libById.get(g.GameID);
-    const award = lib && isGameAwarded(lib) ? awardInfo(lib.HighestAwardKind) : null;
+    const award = lib && isGameAwarded(lib) ? awardInfo(lib.HighestAwardKind, lib.GameID) : null;
     const badge = award ? `<span class="pill pill-corner ${award.cls}">${award.label}</span>` : '';
     return `
         <div class="cart" data-hold data-game-id="${g.GameID}">
@@ -270,18 +272,27 @@ let consolePrefsState = 0;   // 0 not loaded, 1 loading, 2 loaded
 // game keeps its own name for everything else (Play, its art, RetroAchievements).
 const PC_NAMES = new Set(['pc', 'windows', 'microsoftwindows', 'pcmicrosoftwindows', 'pcwindows', 'win',
   'dos', 'msdos', 'pcdos', 'pcmsdos']);
+// Neo Geo games added by hand can be saved as Neo Geo AES or Neo Geo MVS (IGDB's names): they all go under one Neo
+// Geo console. Neo Geo CD and Neo Geo Pocket stay consoles of their own.
+const NEO_GEO_NAMES = new Set(['neogeo', 'neogeoaes', 'neogeomvs', 'snkneogeo', 'snkneogeoaes', 'snkneogeomvs']);
 function barConsole(name){
   const key = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if(NEO_GEO_NAMES.has(key)) return 'Neo Geo';
   return PC_NAMES.has(key) ? 'PC' : name;
 }
-// A place in your order made before the PC consoles were joined: PC takes the place of the first of them.
-function joinPcInOrder(){
-  const i = consoleOrder.findIndex(n => barConsole(n) === 'PC');
-  if(i === -1 || consoleOrder.filter(n => barConsole(n) === 'PC').join() === 'PC') return false;
-  const out = [];
-  consoleOrder.forEach((n, k) => { if(k === i) out.push('PC'); else if(barConsole(n) !== 'PC') out.push(n); });
-  consoleOrder = out;
-  return true;
+// A place in your order made before consoles were joined (the PC ones, the Neo Geo ones): the joined console takes
+// the place of the first of them.
+function joinConsolesInOrder(){
+  let changed = false;
+  ['PC', 'Neo Geo'].forEach(joined => {
+    const i = consoleOrder.findIndex(n => barConsole(n) === joined);
+    if(i === -1 || consoleOrder.filter(n => barConsole(n) === joined).join() === joined) return;
+    const out = [];
+    consoleOrder.forEach((n, k) => { if(k === i) out.push(joined); else if(barConsole(n) !== joined) out.push(n); });
+    consoleOrder = out;
+    changed = true;
+  });
+  return changed;
 }
 
 async function loadConsolePrefs(){
@@ -294,7 +305,7 @@ async function loadConsolePrefs(){
     if(n && n.value) consoleNames = JSON.parse(n.value) || {};
   }catch(e){}
   consolePrefsState = 2;
-  if(joinPcInOrder()) saveConsolePrefs();
+  if(joinConsolesInOrder()) saveConsolePrefs();
   try{ renderSystemChips(); }catch(e){}
 }
 function saveConsolePrefs(){
@@ -527,6 +538,7 @@ function renderSystemChips(){
   const source = activeTab === 'year'
     ? libraryData.filter(g => {
         if(g.customConsole) return g.manualBeaten && g.manualBeatenDate;
+        if(noSetBeaten(g.GameID)) return !!noSetMark(g.GameID).beatenDate;
         if(!g.HighestAwardKind || !g.HighestAwardDate) return false;
         return awardCountsInMode(g.HighestAwardKind, g.GameID);
       })
@@ -635,11 +647,34 @@ function renderForConsole(){
   renderStaleView(activeTab);
   // any tab that isn't one of these three can't change the console, but just in case, draw everything
   if(!CONSOLE_VIEWS[activeTab]) renderLibraryViews();
+  warmStaleViews();
 }
 function renderStaleView(tab){
   if(!staleViews.has(tab) || !CONSOLE_VIEWS[tab]) return;
   staleViews.delete(tab);
   try{ CONSOLE_VIEWS[tab](); }catch(e){}
+}
+
+// Something in the Library changed (a playtime, a last played date): drawn now when it is on screen, otherwise it is
+// marked and drawn with the other hidden lists.
+function libraryChanged(){
+  if(activeTab === 'library'){ staleViews.delete('library'); renderLibrary(); return; }
+  staleViews.add('library');
+  warmStaleViews();
+}
+
+// The lists that aren't on screen are drawn quietly while the app is idle, one at a time, so switching tabs usually has
+// nothing left to draw and the new tab shows at once.
+let staleWarmTimer = 0;
+function warmStaleViews(){
+  clearTimeout(staleWarmTimer);
+  staleWarmTimer = setTimeout(function next(){
+    const tab = Object.keys(CONSOLE_VIEWS).find(t => t !== activeTab && staleViews.has(t));
+    if(!tab) return;
+    if(document.hidden){ staleWarmTimer = setTimeout(next, 30000); return; }
+    const go = () => { if(staleViews.has(tab) && tab !== activeTab) renderStaleView(tab); staleWarmTimer = setTimeout(next, 150); };
+    if(window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else go();
+  }, 1500); // waits for things to settle, so a burst of updates is drawn once
 }
 
 function pickSystem(sys){
@@ -775,7 +810,7 @@ function compareTitles(a, b){
 // including how the casual/hardcore toggle changes what counts as done.
 function isGameAwarded(g){
   if(g.customConsole) return !!g.manualBeaten;
-  return awardCountsInMode(g.HighestAwardKind);
+  return awardCountsInMode(g.HighestAwardKind) || noSetBeaten(g.GameID);
 }
 
 // Backlog vs Library: a manual RA game (not customConsole) stays in the Backlog until
@@ -784,7 +819,7 @@ function isGameAwarded(g){
 // as started (older saves).
 function isBacklogGame(g){
   if(g.manual !== true) return false;
-  if(!g.customConsole) return true;
+  if(!g.customConsole) return !noSetStarted(g.GameID); // a game with no set leaves when you tick Now Playing or beat it
   const started = g.manualStarted === true || g.manualBeaten === true;
   return !started;
 }
@@ -792,7 +827,7 @@ function isBacklogGame(g){
 // Where a game falls in the Award column: 0 mastered, 1 beaten, 2 in progress.
 function awardRank(g){
   if(g.customConsole) return g.manualBeaten ? 1 : 2;
-  const info = awardInfo(g.HighestAwardKind);
+  const info = awardInfo(g.HighestAwardKind, g.GameID);
   return !info ? 2 : (info.label === 'Mastered' ? 0 : 1);
 }
 
@@ -906,10 +941,10 @@ function renderLibrary(){
             : '';
           const isCustom = g.customConsole === true;
           const est = estHoursCache[g.GameID];
-          const hoursLabel = isCustom ? (customPlaytimeHtml(g) || '—') : (est ? formatDuration(est, true) : '<span class="pt-pending" title="Loading playtime…"></span>');
+          const hoursLabel = isCustom ? (customPlaytimeHtml(g) || '—') : (est ? formatDuration(est, true) : ptPendingHtml(g));
           const awardCell = isCustom
             ? (g.manualBeaten ? '<span class="pill pill-teal">Beaten</span>' : '<span class="pill pill-muted">In progress</span>')
-            : awardPill(g.HighestAwardKind);
+            : awardPill(g.HighestAwardKind, g.GameID);
           const isHardcoreMode = statsMode === 'hardcore';
           const awardedForMode = isHardcoreMode ? Number(g.NumAwardedHardcore || 0) : Number(g.NumAwarded || 0);
           const pctForMode = Number(g.MaxPossible) ? Math.round((awardedForMode / Number(g.MaxPossible)) * 100) : 0;
@@ -959,8 +994,8 @@ function tileHtml(g, backlog){
     const est = estHoursCache[g.GameID];
     const hoursHtml = est
       ? `<span class="val" style="color:var(--gold)">${est.real ? '' : '≈ '}${formatDuration(est)}</span>`
-      : '<span class="pt-pending" title="Loading playtime…"></span>';
-    const award = isGameAwarded(g) ? awardInfo(g.HighestAwardKind) : null;
+      : ptPendingHtml(g);
+    const award = isGameAwarded(g) ? awardInfo(g.HighestAwardKind, g.GameID) : null;
     if(award) badge = `<span class="pill pill-corner ${award.cls}">${award.label}</span>`;
     foot = `<div class="cart-progress-group">
               <div class="progress-track"><div class="progress-fill ${pct >= 100 ? 'complete' : ''} ${hard ? 'hardcore' : ''}" style="width:${pct}%"></div></div>
@@ -988,13 +1023,57 @@ function renderTiles(wrap, rows, recentSet, backlog){
   setGamesHtml(wrap, html);
 }
 
+// Tiles off screen aren't laid out until they scroll near it (content-visibility in the stylesheet), so the browser
+// needs a guess at their height. The first few rows are measured for it.
+function guessTileHeight(wrap){
+  const grids = wrap ? wrap.querySelectorAll('.tile-grid') : [];
+  const grid = grids[grids.length - 1];
+  if(!grid || !grid.offsetWidth) return; // a list, or on a tab that isn't open: measured when it is
+  const cols = Math.min(6, Math.max(1, tileCols));
+  const tiles = Array.from(grid.children).slice(0, cols * 3);
+  if(!tiles.length) return;
+  tiles.forEach(t => { t.style.contentVisibility = 'visible'; });
+  const cs = getComputedStyle(tiles[0]);
+  const edge = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((n, k) => n + (parseFloat(cs[k]) || 0), 0);
+  const rows = tiles.filter((t, i) => i % cols === 0).map(t => t.offsetHeight - edge);
+  tiles.forEach(t => { t.style.contentVisibility = ''; });
+  const h = rows.reduce((n, x) => n + x, 0) / rows.length;
+  if(h > 0) wrap.style.setProperty('--tile-h', Math.round(h) + 'px');
+}
+function guessOpenTileHeight(){
+  const wrap = document.querySelector('#tab-library.active #lib-table-wrap, #tab-backlog.active #backlog-table-wrap');
+  if(wrap) guessTileHeight(wrap);
+}
+let tileGuessTimer = 0;
+window.addEventListener('resize', () => { clearTimeout(tileGuessTimer); tileGuessTimer = setTimeout(guessOpenTileHeight, 200); });
+
 // Puts a game list (tiles or table) on the page. A sync or a tab switch often asks for the list that is already
 // showing, and building hundreds of tiles again for nothing is the slow part, so that case is skipped.
 function setGamesHtml(wrap, html){
   wireGames(wrap);
   if(wrap.gamesHtml === html && wrap.querySelector('.tile-grid, .lib-table')) return;
+  const asked = [gameView, tileCols, systemFilter, libraryHideDone, librarySort.key, librarySort.dir, backlogSort.key, backlogSort.dir,
+    $('#lib-search').value, $('#backlog-search').value].join('|');
+  const back = wrap.gamesAsked === asked ? holdTilePlace(wrap) : null;
+  wrap.gamesAsked = asked;
   wrap.gamesHtml = html;
   wrap.innerHTML = html;
+  guessTileHeight(wrap);
+  if(back) back();
+}
+// New tiles don't have their real heights until they are near the screen, so when the same list is drawn again with
+// something changed (a playtime that came in), the page would move under you. This remembers the first game on screen
+// and gives back a function that puts it where it was.
+function holdTilePlace(wrap){
+  const box = wrap.getBoundingClientRect();
+  if(!box.height || box.top >= 0 || !wrap.querySelector('.tile-grid')) return null; // not on screen, or at its top
+  const tile = Array.from(wrap.querySelectorAll('.tile-grid .cart')).find(t => t.getBoundingClientRect().bottom > 0);
+  if(!tile) return null;
+  const id = tile.getAttribute('data-game-id'), top = tile.getBoundingClientRect().top;
+  return () => {
+    const now = wrap.querySelector(`.tile-grid .cart[data-game-id="${id}"]`);
+    if(now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
+  };
 }
 
 // One click handler for the whole list, set up once: a tile or table row opens the game, ✕ removes a manually
@@ -1167,7 +1246,7 @@ function renderByYear(){
     return awardCountsInMode(g.HighestAwardKind);
   });
   const manualBeaten = libraryData.filter(g =>
-    g.customConsole && g.manualBeaten && g.manualBeatenDate &&
+    (g.customConsole ? g.manualBeaten && g.manualBeatenDate : noSetBeaten(g.GameID) && noSetMark(g.GameID).beatenDate) &&
     (systemFilter === 'All' || barConsole(g.ConsoleName) === systemFilter)
   );
   const done = [...raBeaten, ...manualBeaten];
@@ -1181,8 +1260,8 @@ function renderByYear(){
   const byYear = {};
   done.forEach(g => {
     let year;
-    if(g.customConsole){
-      const d = parseLocalDay(g.manualBeatenDate);
+    if(g.customConsole || noSetBeaten(g.GameID)){
+      const d = parseLocalDay(g.customConsole ? g.manualBeatenDate : noSetMark(g.GameID).beatenDate);
       if(!d) return;
       year = d.getFullYear();
     }else{
@@ -1205,7 +1284,7 @@ function renderByYear(){
           <div class="year-icons">
             ${games.map(g => {
               // Only Mastered gets a pill here (drawn on the icon), a plain beat is already the default for this tab.
-              const award = g.customConsole ? null : awardInfo(g.HighestAwardKind);
+              const award = g.customConsole ? null : awardInfo(g.HighestAwardKind, g.GameID);
               const pill = award && award.label === 'Mastered'
                 ? `<span class="pill pill-year ${award.cls}">Mastered</span>` : '';
               return `

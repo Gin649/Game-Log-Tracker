@@ -199,8 +199,18 @@ async function raCompletionProgress(params){
   return results;
 }
 
+// A cover the Android app took from a device's own files (ES-DE media, say) is saved with the game as an address only
+// that app can open, so after importing its backup the picture can't load here. Another cover is looked up for those
+// games (findCoversHere in manual-games.js) and kept on this device: saved address -> the cover to show. The game's own
+// entry stays as it is, for the device the cover came from.
+const ART_HERE_KEY = 'artHere1';
+let artHere = {};
+try{ artHere = JSON.parse(localStorage.getItem(ART_HERE_KEY) || '{}') || {}; }catch(e){}
+const isAppOnlyArt = url => /^https?:\/\/appassets\.androidplatform\.net\//.test(String(url || ''));
+
 function imgUrl(path){
   if(!path) return '';
+  if(isAppOnlyArt(path)) return artHere[path] || '';
   return path.startsWith('http') ? path : MEDIA + path;
 }
 
@@ -374,17 +384,24 @@ async function migrateUserKeyCase(){
   const me = raUserKey();
   if(userKeyCaseDone === me) return;
   userKeyCaseDone = me;
+  const keyParts = name => {
+    const m = /^priv:(ra-snap|ra-ach-tracker|ra-ach|ra-hours|ra-dash):([^:]+)(:.*)?$/.exec(String(name));
+    return m && m[2] !== me && m[2].toLowerCase() === me ? m : null;
+  };
+  // This runs before your games show, so only the names are gone through. The values are read for the ones that need
+  // moving, which is none of them on nearly every start.
   let all = [];
-  try{ all = await window.storage._getAllRaw(); }catch(e){ return; }
+  try{ all = await window.storage._getAllRaw(name => !keyParts(name)); }catch(e){ return; }
   for(const e of all){
-    const m = /^priv:(ra-snap|ra-ach-tracker|ra-ach|ra-hours|ra-dash):([^:]+)(:.*)?$/.exec(String(e.key));
-    if(!m || m[2] === me || m[2].toLowerCase() !== me) continue;
+    const m = keyParts(e.key);
+    if(!m) continue;
     const rest = m[3] || '';
     const oldKey = m[1] + ':' + m[2] + rest, newKey = m[1] + ':' + me + rest;
     try{
       if(m[1] === 'ra-snap' || m[1] === 'ra-ach-tracker'){
         let value = e.value;
-        const have = await window.storage.get(newKey, false);
+        // asking for something that isn't saved is an error here, and usually nothing is saved under the new name yet
+        const have = await window.storage.get(newKey, false).catch(() => null);
         if(have && have.value){
           try{
             const a = JSON.parse(have.value), b = JSON.parse(e.value);
@@ -470,7 +487,9 @@ async function getEstimatedHours(gameId, force, background, savedOnly){
       if(upToDate || savedOnly){
         // stale: shown for now, and looked up again when its profile is opened or the Library is sorted by playtime
         estHoursCache[gameId] = { hours: parsed.hours, beaten, real: !!parsed.real, stale: !upToDate };
-        if(!achievementsListCache[gameId]){
+        // The achievement list is only read here for games that are likely to be opened soon. An older game's is read
+        // when its profile opens, so a big library doesn't read them all at start.
+        if(!savedOnly && !achievementsListCache[gameId]){
           const stored = await readStoredAchList(gameId);
           if(stored) achievementsListCache[gameId] = stored;
         }
@@ -543,6 +562,20 @@ function playedInLast90Days(g){
   return !!d && Date.now() - d.getTime() < PLAYTIME_RECENT_MS;
 }
 
+// Whether a game's playtime is on its way, so the pulsing bar fits. Older games with nothing saved are only looked up
+// when their profile is opened or the Library is sorted by playtime, so they show a dash until then rather than a bar
+// that pulses forever.
+function playtimeComing(g){
+  if(!g || !(Number(g.GameID) > 0)) return false;
+  if(allPlaytimesAsked) return true;
+  if(playedInLast90Days(g)) return true;
+  return recentGamesData.some(x => Number(x.GameID) === Number(g.GameID));
+}
+const PT_PENDING_HTML = '<span class="pt-pending" title="Loading playtime…"></span>';
+function ptPendingHtml(g){
+  return playtimeComing(g) ? PT_PENDING_HTML : '—';
+}
+
 // Sorting the Library by playtime needs every game's, so the older ones skipped at start are looked up then
 // (once per session), and the list is redrawn every few seconds as they come in.
 let allPlaytimesAsked = false;
@@ -550,7 +583,7 @@ function loadAllPlaytimes(){
   if(allPlaytimesAsked) return;
   allPlaytimesAsked = true;
   let lastDraw = 0;
-  const draw = () => { try{ renderLibrary(); }catch(e){ console.error('renderLibrary failed:', e); } };
+  const draw = () => { try{ libraryChanged(); }catch(e){ console.error('renderLibrary failed:', e); } };
   loadEstimatedHoursFor(libraryData, () => {
     if(Date.now() - lastDraw < 4000) return;
     lastDraw = Date.now();

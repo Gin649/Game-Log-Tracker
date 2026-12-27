@@ -58,36 +58,38 @@ async function buildLibraryFromProgress(results){
   libraryData = [...libraryData, ...stillPending];
 }
 
+// Redraws everything that depends on the library. One view failing doesn't stop the others.
 function renderLibraryViews(){
-  if(typeof staleViews !== 'undefined') staleViews.clear(); // everything is drawn below
-  try{ renderSystemChips(); }
-  catch(e){ console.error('renderSystemChips failed:', e); }
-
-  try{ renderBacklog(); }
-  catch(e){
-    console.error('renderBacklog failed:', e);
-    $('#backlog-table-wrap').innerHTML = `<div class="error-box">Couldn't display your backlog: ${e.message}</div>`;
-  }
-
-  try{ renderLibrary(); }
-  catch(e){
-    console.error('renderLibrary failed:', e);
-    $('#lib-table-wrap').innerHTML = `<div class="error-box">Couldn't display your library: ${e.message}</div>`;
-  }
-
-  // Redraw Overview now that the library is known, so award labels and hidden subsets apply right away.
-  try{ if(recentGamesData.length || libraryData.some(g => g.customConsole && g.lastPlayed)) renderRecentGames(recentGamesData); }
-  catch(e){ console.error('renderRecentGames failed:', e); }
-
-  try{ renderByYear(); }
-  catch(e){
-    console.error('renderByYear failed:', e);
-    $('#year-wrap').innerHTML = `<div class="error-box">Couldn't display beaten by year: ${e.message}</div>`;
-  }
-
-  // the progress on the Game of the Month cards
-  try{ if(typeof clubs !== 'undefined') clubs.render(); }
-  catch(e){ console.error('clubs.render failed:', e); }
+  const safe = (fn, wrapSel, what) => {
+    try{ fn(); }
+    catch(e){
+      console.error("Couldn't draw " + (what || 'part of the page') + ':', e);
+      if(wrapSel) $(wrapSel).innerHTML = `<div class="error-box">Couldn't display ${what}: ${e.message}</div>`;
+    }
+  };
+  safe(renderSystemChips);
+  // Only one of the Library, Backlog and Beaten lists can be on screen. That one is drawn now and the others when
+  // their tab is opened (renderStaleView), as drawing all three on every change made start-up and updates heavier.
+  const lists = [
+    ['backlog', renderBacklog, '#backlog-table-wrap', 'your backlog'],
+    ['library', renderLibrary, '#lib-table-wrap', 'your library'],
+    ['year', renderByYear, '#year-wrap', 'beaten by year'],
+  ];
+  lists.forEach(([tab, fn, wrapSel, what]) => {
+    if(tab === activeTab){
+      staleViews.delete(tab);
+      safe(fn, wrapSel, what);
+    }else{
+      staleViews.add(tab);
+    }
+  });
+  warmStaleViews(); // the hidden lists are drawn while the app is idle
+  // Redraw Last Played now that the library is known, so award labels and hidden subsets apply right away.
+  safe(() => { if(recentGamesData.length || libraryData.some(g => g.customConsole && g.lastPlayed)) renderRecentGames(recentGamesData); });
+  safe(() => { if(typeof clubs !== 'undefined') clubs.render(); }); // the progress on the Game of the Month cards
+  // games whose cover only the Android app can open get one from here, once the games are on screen
+  clearTimeout(renderLibraryViews.artTimer);
+  renderLibraryViews.artTimer = setTimeout(() => { findCoversHere().catch(() => {}); }, 3000);
 }
 
 async function loadAll(opts){
@@ -98,6 +100,7 @@ async function loadAll(opts){
   // Show the last saved copy right away while the fresh data loads. An explicit
   // refresh skips this since the screens are already filled in.
   await loadPreRaInfo();
+  await loadNoSetMarks();
   const cached = forcePlaytimeRefresh ? null : await loadDashCache();
   const dash = cached ? { ...cached } : {};
   const fromCache = {};
@@ -237,10 +240,27 @@ async function loadAll(opts){
       return tb - ta; // most recently played first, never-played last
     });
 
-  loadEstimatedHoursFor([...recentGamesData, ...remainingByRecency], () => {
+  // The games on Last Played load first and on their own, so it is usable straight away. The rest of the library
+  // follows a few seconds later in the background, and its list is redrawn at most every few seconds.
+  loadEstimatedHoursFor(recentGamesData, () => {
     renderRecentGames(recentGamesData);
-    try{ renderLibrary(); }catch(e){ console.error('renderLibrary failed:', e); }
-  }, forceIds);
+  }, forceIds).then(() => {
+    renderRecentGames(recentGamesData);
+    setTimeout(() => {
+      let lastDraw = 0;
+      const redraw = (last) => {
+        // off screen it is only marked, and drawn while the app is idle once all the playtimes are in
+        if(activeTab !== 'library'){ staleViews.add('library'); if(last) warmStaleViews(); return; }
+        staleViews.delete('library');
+        try{ renderLibrary(); }catch(e){ console.error('renderLibrary failed:', e); }
+      };
+      loadEstimatedHoursFor(remainingByRecency, () => {
+        if(Date.now() - lastDraw < 4000) return;
+        lastDraw = Date.now();
+        redraw(false);
+      }).then(() => redraw(true));
+    }, 3000);
+  });
 }
 
 let loadedFor = ''; // whose games have been loaded since the app was opened
@@ -348,10 +368,7 @@ document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', 
   if(lastProfile) renderProfile(lastProfile);
   renderRecentGames(recentGamesData);
   achTracker.render();
-  renderSystemChips();
-  renderBacklog();
-  renderLibrary();
-  renderByYear();
+  renderLibraryViews();
   if(openAchievementsGameId != null){
     const achWrap = document.getElementById('modal-achievements');
     renderAchWrapContent(achWrap, openAchievementsGameId);

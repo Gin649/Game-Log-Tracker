@@ -131,10 +131,7 @@ enableDragToScroll($('#system-chips')); // the console-name chips above the libr
     try{ await getEstimatedHours(gameId, true); }catch(e){ console.error('Playtime refresh failed:', e); }
 
     // Keep the screens behind the profile in step with the new numbers.
-    try{ renderRecentGames(recentGamesData); }catch(e){ console.error(e); }
-    try{ renderLibrary(); }catch(e){ console.error(e); }
-    try{ renderBacklog(); }catch(e){ console.error(e); }
-    try{ renderByYear(); }catch(e){ console.error(e); }
+    renderLibraryViews();
 
     const card = $('#modal-card');
     if(!profileOpen() || card.dataset.gameId !== String(gameId)) return; // closed or moved to another game meanwhile
@@ -185,7 +182,6 @@ enableDragToScroll($('#system-chips')); // the console-name chips above the libr
       const points = await raFetch('API_GetUserPoints.php', {});
       if(points){ userPoints = points; if(lastProfile) renderProfile(lastProfile); }
     }catch(e){}
-    try{ renderRecentGames(recentGamesData); }catch(e){}
     renderLibraryViews();
   }
 

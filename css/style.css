@@ -1100,6 +1100,7 @@
   .ag-add-btn:disabled{background:var(--gold);color:var(--on-gold);cursor:default;}
   .ag-result.added{opacity:0.55;cursor:default;}
   .ag-result.added:hover{background:transparent;}
+  .ag-result.ag-have > img, .ag-result.ag-have > .t{opacity:0.55;}
   .ag-where{font-size:0.6562rem;color:var(--muted);font-family:var(--font-mono);white-space:nowrap;}
   #addgame-search-btn.btn-clear{background:transparent;color:var(--gold);border:1px solid var(--gold);}
 
@@ -1524,7 +1525,7 @@ html.reduce-motion .modal-backdrop.mo-closing{display:none;}
 
 /* Arrange Consoles: full-screen list for putting the console bar in order (views.js) */
 .app-pop.arrange-pop{padding:0;align-items:stretch;justify-content:stretch;background:var(--bg);}
-.arrange-card{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 12px 8px;box-sizing:border-box;}
+.arrange-card{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(12px + var(--status-h, 0px) + env(safe-area-inset-top, 0px)) 12px 8px;box-sizing:border-box;}
 .arrange-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--border);}
 .arrange-title{color:var(--gold);font-weight:700;font-size:1.1rem;}
 .arrange-done{width:auto;padding:8px 22px;margin:0;}
@@ -1543,3 +1544,8 @@ html.reduce-motion .modal-backdrop.mo-closing{display:none;}
 body.pad-mode .arrange-legend .arrange-pad{display:inline;}
 body.pad-mode .arrange-legend .arrange-touch{display:none;}
 
+/* Tiles and Beaten years that are off screen aren't laid out or drawn until they scroll near the screen, so big
+   lists open and scroll more smoothly. "auto" keeps each one's real size once it has been drawn, so the page doesn't
+   jump; the size after it is only a first guess for ones not drawn yet (for tiles, --tile-h is measured in views.js). */
+.tile-grid .cart{content-visibility:auto;contain-intrinsic-size:auto var(--tile-h, 220px);overflow-clip-margin:8px;}
+.year-group{content-visibility:auto;contain-intrinsic-size:auto 320px;overflow-clip-margin:8px;} /* room for the controller's glow on edge icons */

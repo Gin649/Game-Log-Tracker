@@ -1,4 +1,4 @@
-// Tabs and the boot sequence. Last of the app scripts; rom-patcher.js and guides.js come after.
+// Tabs and the boot sequence. Last of the app scripts; rom-patcher.js, guides.js and manuals.js are read in later (lazy.js).
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -16,6 +16,8 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 
     try{ renderSystemChips(); }
     catch(e){ console.error('renderSystemChips failed:', e); }
+    warmStaleViews();
+    guessOpenTileHeight();
   });
 });
 

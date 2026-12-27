@@ -185,12 +185,25 @@ const clubs = (function(){
   // Your copy of a club game. For a club that counts any version ("any_version" in clubs.json), that is any game in your
   // Library with the same title on any console, or one listed in alt_ids / alt_titles, and the one you've got furthest
   // with counts: beaten or mastered first, then the most achievements.
-  const titleKey = t => (typeof romMatchKey === 'function' ? romMatchKey(t) : String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+  // Every card compares its title with every game in your Library, so each title's key is worked out once and kept.
+  const titleKeyMemo = new Map();
+  const titleKey = t => {
+    const str = String(t || '');
+    let k = titleKeyMemo.get(str);
+    if(k === undefined){
+      k = typeof romMatchKey === 'function' ? romMatchKey(str) : str.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if(titleKeyMemo.size > 8000) titleKeyMemo.clear();
+      titleKeyMemo.set(str, k);
+    }
+    return k;
+  };
   function localFor(g, anyVersion){
     // a game that isn't on RetroAchievements (a PC game): the one you added by hand with the same title
+    // (or one RetroAchievements lists with no achievements, which you mark beaten yourself the same way)
     if(!g.raId){
       const keys = new Set([g.title, ...g.altTitles].map(titleKey).filter(Boolean));
-      return libraryData.find(x => x.customConsole && keys.has(titleKey(x.Title))) || null;
+      return libraryData.find(x => x.customConsole && keys.has(titleKey(x.Title)))
+        || libraryData.find(x => isNoSetGame(x) && keys.has(titleKey(x.Title))) || null;
     }
     const own = g.raId ? libraryData.find(x => x.GameID === g.raId) : null;
     if(!anyVersion) return own;
@@ -212,8 +225,8 @@ const clubs = (function(){
       const total = Number(local.MaxPossible || 0);
       const earned = hc ? Number(local.NumAwardedHardcore || 0) : Number(local.NumAwarded || 0);
       // a game tracked by hand is Beaten when you mark it, and In progress once Now Playing is ticked
-      const award = !isGameAwarded(local) ? null : local.customConsole ? { label: 'Beaten' } : awardInfo(local.HighestAwardKind);
-      if(local.customConsole && !award && local.manualStarted && !earned){
+      const award = !isGameAwarded(local) ? null : local.customConsole ? { label: 'Beaten' } : awardInfo(local.HighestAwardKind, local.GameID);
+      if(!award && !earned && (local.customConsole ? local.manualStarted : noSetStarted(local.GameID))){
         right = '<span class="pill pill-teal">In progress</span>';
       }
       // where you are with it: Beaten or Mastered, In progress, or Backlog

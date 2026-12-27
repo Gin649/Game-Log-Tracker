@@ -1,7 +1,8 @@
 // A section of the game profile shown full screen: View Achievements, View Beaten Achievements and Game Details.
-// While a section is open, an expand icon sits at the right end of its bar; tapping it fills the screen with that
-// section, under a slim header whose icon (or Back) puts it back. The section itself stays where it is in the
-// profile and is only drawn over the whole screen, so everything that updates it keeps working.
+// The two achievement lists open straight to full screen, and leaving it closes them. While Game Details is open, an
+// expand icon sits at the right end of its bar; tapping it fills the screen with it. A slim header has an icon that
+// leaves full screen, and so does Back. The section itself stays where it is in the profile and is only drawn over
+// the whole screen, so everything that updates it keeps working.
 // Full-screen achievements are small tiles framed teal (casual) or gold (hardcore): see achFsOn in achievements.js.
 (function(){
   const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
@@ -54,9 +55,15 @@
   }
   window.glFsFit = () => requestAnimationFrame(fit);
 
+  // View Achievements and View Beaten Achievements open straight to full screen (no drop-down), and leaving full
+  // screen closes them again. Game Details still opens in the profile, with its expand icon.
+  const FS_ONLY = '#modal-view-ach-btn, #modal-view-beaten-ach-btn';
+  let closing = false; // closing a bar from here: its click must not open full screen again
+
   function exit(){
     if(!shown) return false;
     const { wrap, head, watch } = shown;
+    const bar = wrap.previousElementSibling === head ? head.previousElementSibling : wrap.previousElementSibling;
     shown = null;
     watch.disconnect();
     wrap.querySelectorAll('.ach-tiles').forEach(g => { g.classList.remove('fs-fit'); g.style.gridTemplateColumns = ''; });
@@ -65,6 +72,10 @@
     head.remove();
     document.documentElement.classList.remove('fs-on');
     if(wrap.classList.contains('achievements-list') && typeof achRerenderOpen === 'function') achRerenderOpen();
+    if(bar && bar.matches && bar.matches(FS_ONLY) && bar.classList.contains('open')){
+      closing = true;
+      try{ bar.click(); }finally{ closing = false; }
+    }
     return true;
   }
   window.glFsExit = exit;
@@ -72,9 +83,10 @@
 
   function enter(btn){
     const wrap = btn.nextElementSibling;
-    if(!wrap || !btn.classList.contains('open')) return;
+    if(!wrap || !btn.classList.contains('open') || (shown && shown.wrap === wrap)) return;
     exit();
-    const title = (btn.textContent || '').replace('▸', '').trim();
+    // Full screen drops the "View" from the bar's name: "View Achievements" reads "Achievements"
+    const title = (btn.textContent || '').replace('▸', '').trim().replace(/^View\s+/, '');
     const head = document.createElement('div');
     head.className = 'fs-head';
     const name = card && card.querySelector('.modal-body h2');
@@ -100,6 +112,27 @@
     if(wrap.classList.contains('achievements-list') && typeof achRerenderOpen === 'function') achRerenderOpen();
     window.glFsFit();
   }
+
+  window.glFsEnter = enter;
+
+  // A tap on one of those bars: when it is closed, its own click opens it and then (below) it goes full screen;
+  // when it was left open, it goes full screen without being closed.
+  let opening = null;
+  document.addEventListener('click', (e) => {
+    if(closing) return;
+    const bar = e.target && e.target.closest && e.target.closest(FS_ONLY);
+    if(!bar || (e.target.closest('.fs-expand'))) return;
+    if(bar.classList.contains('open')){
+      e.stopPropagation();
+      e.preventDefault();
+      enter(bar);
+    }else opening = bar;
+  }, true);
+  document.addEventListener('click', () => {
+    const bar = opening;
+    opening = null;
+    if(bar && bar.classList.contains('open')) enter(bar);
+  });
 
   // Captured before the bar's own click, so the expand icon doesn't also close the section.
   document.addEventListener('click', (e) => {
