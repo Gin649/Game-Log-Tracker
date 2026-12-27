@@ -4,7 +4,7 @@
 // keeps serving its own files, so old and new code never mix.
 
 const CACHE_PREFIX = 'gl-tracker-';
-const CACHE_NAME = CACHE_PREFIX + 'v209';
+const CACHE_NAME = CACHE_PREFIX + 'v210';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

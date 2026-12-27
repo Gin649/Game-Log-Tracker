@@ -7,7 +7,7 @@ function showData(){
 
 // About
 // Bump this every release, together with CACHE_NAME in sw.js.
-const APP_VERSION = '2.1.5.5';
+const APP_VERSION = '2.1.5.6';
 function showAbout(){
   $('#about-version').textContent = APP_VERSION;
 }

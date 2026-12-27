@@ -2,6 +2,11 @@
 
 Notable changes to Game Log Tracker, newest first.
 
+## v2.1.5.6
+
+### Fixed
+- With achievements, beaten achievements or Game Details open full screen, the scroll bar of the game's profile behind it could show at the right edge, even when there was nothing to scroll.
+
 ## v2.1.5.5
 
 ### Fixed
